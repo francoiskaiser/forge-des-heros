@@ -2,6 +2,9 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.14.2 — 3 novembre 2026
+- Étape Sorts : rappel sous « Sorts préparés » des emplacements de sorts du personnage (ex. druide niveau 6 : 4 de niveau 1, 3 de niveau 2, 3 de niveau 3), pour ne plus confondre les deux. Le nombre de sorts préparés suit la table des règles 2024 (druide niveau 6 : 10).
+
 ## 1.14.1 — 19 octobre 2026
 - **Accès à l'écran du MJ** : au lieu d'un « Accès refusé » sans issue ou d'un « Chargement… » sans fin, l'app explique ce qui se passe (aventure créée sous une autre identité, aventure supprimée ou code inconnu, pas de connexion) et propose une solution.
 - **Clé de MJ** (écran du MJ › Groupe) : reprendre une aventure depuis un autre appareil, navigateur ou compte. La clé utilisée est aussitôt remplacée.

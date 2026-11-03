@@ -457,7 +457,10 @@ function stepSpells(b) {
     if (b.level < lv) return;
     html += `<section class="panel"><h4>Arcanum mystique — niveau ${sl}</h4><p class="mute small">Une fois par repos long, sans emplacement.</p>${Object.keys(SPELLS).filter((id) => SPELLS[id].l === +sl && SPELLS[id].cl.includes("occultiste")).map((id) => spellRow(id, b.opts.arcanum[sl] === id, "arcanum\" data-lv=\"" + sl, false)).join("")}</section>`;
   });
-  html += `<section class="panel"><h4>Sorts préparés — ${b.prep.length}/${np}</h4><p class="mute small">${b.cls === "magicien" ? "Votre grimoire contient ces sorts ; vous en changez lors d’un repos long." : b.cls === "barde" && b.level >= 10 ? "Secrets magiques : les listes du clerc, du druide et du magicien sont ouvertes." : c.caster === "pact" ? "Vos emplacements de pacte reviennent après un repos court." : "Vous pourrez changer de sorts préparés après un repos long."}</p><div class="chips">${lvTabs}</div>${pool.join("")}</section>`;
+  const sl = slotsOf(b);
+  const slTxt = sl ? (sl.type === "pact" ? `${sl.n} de niveau ${sl.lvl}, de pacte` : sl.slots.map((n, i) => `${n} de niveau ${i + 1}`).join(", ")) : "";
+  const slNote = slTxt ? `<p class="mute small slots-note">À ne pas confondre avec vos emplacements de sorts (${slTxt}) : ils disent combien de fois vous pouvez lancer un sort avant un repos, pas combien de sorts vous préparez.</p>` : "";
+  html += `<section class="panel"><h4>Sorts préparés — ${b.prep.length}/${np}</h4>${slNote}<p class="mute small">${b.cls === "magicien" ? "Votre grimoire contient ces sorts ; vous en changez lors d’un repos long." : b.cls === "barde" && b.level >= 10 ? "Secrets magiques : les listes du clerc, du druide et du magicien sont ouvertes." : c.caster === "pact" ? "Vos emplacements de pacte reviennent après un repos court." : "Vous pourrez changer de sorts préparés après un repos long."}</p><div class="chips">${lvTabs}</div>${pool.join("")}</section>`;
   return html;
 }
 

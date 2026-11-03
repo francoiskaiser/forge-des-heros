@@ -3341,7 +3341,10 @@ function stepSpells(b) {
     if (b.level < lv) return;
     html += `<section class="panel"><h4>Mystic Arcanum — level ${sl}</h4><p class="mute small">Once per Long Rest, without a spell slot.</p>${Object.keys(SPELLS).filter((id) => SPELLS[id].l === +sl && SPELLS[id].cl.includes("occultiste")).map((id) => spellRow(id, b.opts.arcanum[sl] === id, "arcanum\" data-lv=\"" + sl, false)).join("")}</section>`;
   });
-  html += `<section class="panel"><h4>Prepared spells — ${b.prep.length}/${np}</h4><p class="mute small">${b.cls === "magicien" ? "Your spellbook holds these spells; you change them on a Long Rest." : b.cls === "barde" && b.level >= 10 ? "Magical Secrets: the Cleric, Druid, and Wizard spell lists are open to you." : c.caster === "pact" ? "Your Pact Magic slots return after a Short Rest." : "You can change your prepared spells after a Long Rest."}</p><div class="chips">${lvTabs}</div>${pool.join("")}</section>`;
+  const sl = slotsOf(b);
+  const slTxt = sl ? (sl.type === "pact" ? `${sl.n} of level ${sl.lvl}, pact` : sl.slots.map((n, i) => `${n} of level ${i + 1}`).join(", ")) : "";
+  const slNote = slTxt ? `<p class="mute small slots-note">Not to be confused with your spell slots (${slTxt}): they say how many times you can cast a spell before a rest, not how many spells you prepare.</p>` : "";
+  html += `<section class="panel"><h4>Prepared spells — ${b.prep.length}/${np}</h4>${slNote}<p class="mute small">${b.cls === "magicien" ? "Your spellbook holds these spells; you change them on a Long Rest." : b.cls === "barde" && b.level >= 10 ? "Magical Secrets: the Cleric, Druid, and Wizard spell lists are open to you." : c.caster === "pact" ? "Your Pact Magic slots return after a Short Rest." : "You can change your prepared spells after a Long Rest."}</p><div class="chips">${lvTabs}</div>${pool.join("")}</section>`;
   return html;
 }
 
@@ -4870,7 +4873,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.14.1";
+const APP_VERSION = "1.14.2";
 
 /* ---------- Thème ---------- */
 const Theme = {
