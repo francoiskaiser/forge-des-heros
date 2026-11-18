@@ -997,3 +997,35 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 .gmkey-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .gmkey-panel { margin-top: 14px; }
 .gm-home-head .row-btns { margin: 0; }
+
+/* ---------- 1.15 Forme sauvage ---------- */
+.wild-panel .ph svg, .wild-ic svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; color: #7fb069; }
+.wild-panel.on { border-color: rgba(127, 176, 105, .55); box-shadow: 0 0 0 1px rgba(127, 176, 105, .25) inset; }
+.span-all { grid-column: 1 / -1; }
+.wild-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.wild-form > div { display: grid; min-width: 0; }
+.wild-form.off { opacity: .55; }
+.wild-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-bottom: 10px; }
+.wild-head h3 { margin: 0; }
+.wild-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(127, 176, 105, .15); }
+.wild-ic svg { margin: 0; width: 22px; height: 22px; }
+.wild-card .sb-vit b.sm { font-size: 1rem; }
+.wild-abil .mine { opacity: .85; }
+.wild-abil .mine .lbl::after { content: " ★"; color: #7fb069; font-size: .7em; }
+.wild-rules { margin-top: 10px; }
+.wild-rules summary { cursor: pointer; font-weight: 700; color: var(--ember2); }
+.wild-rules ul { padding-left: 18px; display: grid; gap: 4px; }
+.wild-badge { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(127, 176, 105, .6); background: rgba(127, 176, 105, .18); color: inherit; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; z-index: 2; }
+.wild-badge svg { width: 14px; height: 14px; color: #7fb069; }
+.char-banner { position: relative; }
+.tile.wild { border-color: rgba(127, 176, 105, .55); }
+.wild-pick.on { border-color: rgba(127, 176, 105, .6); background: rgba(127, 176, 105, .1); }
+.wild-pick { grid-template-columns: minmax(0, 1fr) auto; }
+.wild-badge { position: static; margin-top: 6px; align-self: flex-start; }
+.cbn-id { display: flex; flex-direction: column; }
+.abil.beast { border-color: rgba(127, 176, 105, .55); }
+.abil.beast .ab-main b { color: #9fcf86; }
+.wild-head { grid-template-columns: auto minmax(0, 1fr); }
+.wild-head .btn { grid-column: 1 / -1; justify-self: start; }
+.wild-head .eyebrow { display: block; }
+@media (min-width: 700px) { .wild-head { grid-template-columns: auto minmax(0, 1fr) auto; } .wild-head .btn { grid-column: auto; } }

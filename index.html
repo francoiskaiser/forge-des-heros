@@ -1018,6 +1018,38 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 .gmkey-panel { margin-top: 14px; }
 .gm-home-head .row-btns { margin: 0; }
 
+/* ---------- 1.15 Forme sauvage ---------- */
+.wild-panel .ph svg, .wild-ic svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; color: #7fb069; }
+.wild-panel.on { border-color: rgba(127, 176, 105, .55); box-shadow: 0 0 0 1px rgba(127, 176, 105, .25) inset; }
+.span-all { grid-column: 1 / -1; }
+.wild-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.wild-form > div { display: grid; min-width: 0; }
+.wild-form.off { opacity: .55; }
+.wild-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-bottom: 10px; }
+.wild-head h3 { margin: 0; }
+.wild-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(127, 176, 105, .15); }
+.wild-ic svg { margin: 0; width: 22px; height: 22px; }
+.wild-card .sb-vit b.sm { font-size: 1rem; }
+.wild-abil .mine { opacity: .85; }
+.wild-abil .mine .lbl::after { content: " ★"; color: #7fb069; font-size: .7em; }
+.wild-rules { margin-top: 10px; }
+.wild-rules summary { cursor: pointer; font-weight: 700; color: var(--ember2); }
+.wild-rules ul { padding-left: 18px; display: grid; gap: 4px; }
+.wild-badge { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(127, 176, 105, .6); background: rgba(127, 176, 105, .18); color: inherit; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; z-index: 2; }
+.wild-badge svg { width: 14px; height: 14px; color: #7fb069; }
+.char-banner { position: relative; }
+.tile.wild { border-color: rgba(127, 176, 105, .55); }
+.wild-pick.on { border-color: rgba(127, 176, 105, .6); background: rgba(127, 176, 105, .1); }
+.wild-pick { grid-template-columns: minmax(0, 1fr) auto; }
+.wild-badge { position: static; margin-top: 6px; align-self: flex-start; }
+.cbn-id { display: flex; flex-direction: column; }
+.abil.beast { border-color: rgba(127, 176, 105, .55); }
+.abil.beast .ab-main b { color: #9fcf86; }
+.wild-head { grid-template-columns: auto minmax(0, 1fr); }
+.wild-head .btn { grid-column: 1 / -1; justify-self: start; }
+.wild-head .eyebrow { display: block; }
+@media (min-width: 700px) { .wild-head { grid-template-columns: auto minmax(0, 1fr) auto; } .wild-head .btn { grid-column: auto; } }
+
 </style>
 </head>
 <body>
@@ -2887,6 +2919,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const ICON = {
+  paw: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="6.5" cy="10" rx="2" ry="2.6"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18" cy="10" rx="2" ry="2.6"/><path d="M12 11.5c-2.6 0-5.5 3.6-5.5 6.1 0 1.6 1.2 2.4 2.6 2.4 1.2 0 1.9-.6 2.9-.6s1.7.6 2.9.6c1.4 0 2.6-.8 2.6-2.4 0-2.5-2.9-6.1-5.5-6.1z"/></g></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></g></svg>',
   sword: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4H20v5.5L9.5 20 4 14.5zM7 12l5 5M4.5 19.5l2-2"/></g></svg>',
   skills: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M4 12h9M4 18h9"/><path d="m16 6 1.5 1.5L20 5M16 12l1.5 1.5L20 11M16 18l1.5 1.5L20 17"/></g></svg>',
@@ -3396,6 +3429,8 @@ function viewSheet() {
   // [clé, libellé, libellé court (barre du bas sur téléphone), icône]
   const tabs = [["actions", "Actions", "Actions", "sword"], ["carac", "Compétences", "Compét.", "skills"], ...(s.spells.length ? [["sorts", "Sorts", "Sorts", "spark"]] : []), ["inv", "Inventaire", "Sac", "bag"], ["traits", "Aptitudes", "Aptitudes", "scroll"], ...(typeof FB !== "undefined" && FB.ok ? [["adv", "Aventure", "Aventure", "flag"]] : []), ["notes", "Notes", "Notes", "notes"]];
   const tabBody = { actions: tabActions, carac: tabSkills, sorts: tabSpells, inv: tabInventory, traits: tabTraits, notes: tabNotes, adv: typeof tabAdventure === "function" ? tabAdventure : tabActions }[S.tab] || tabActions;
+  const wm = ch.p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[ch.p.wild.k] : null;
+  if (ch.p.wild && typeof srdLoad === "function") srdLoad();
   return `<header class="topbar sheet-top">
     <button class="icon-btn" data-a="home" aria-label="Retour">${ICON.back}</button>
     <div class="tb-title"><strong>${esc(b.name)}</strong><span class="eyebrow">${sp.n} · ${c.n} ${b.level}${s.sub ? " · " + esc(s.sub) : ""}</span></div>
@@ -3410,7 +3445,7 @@ function viewSheet() {
     <aside class="sheet-hero">
     <section class="char-banner" style="--cc:${classColor(b.cls)}">
       <button class="banner-av" data-a="editAt" data-v="details" aria-label="Changer le portrait">${avatar(b, "xl")}</button>
-      <div class="cbn-id"><span class="eyebrow">${sp.n}${BACKGROUNDS[b.bg] ? " · " + esc(BACKGROUNDS[b.bg].n) : ""}</span><h2>${esc(b.name)}</h2><span class="cbn-cls">${c.n} ${b.level}${s.sub ? " · " + esc(s.sub) : ""}</span></div>
+      <div class="cbn-id"><span class="eyebrow">${sp.n}${BACKGROUNDS[b.bg] ? " · " + esc(BACKGROUNDS[b.bg].n) : ""}</span><h2>${esc(b.name)}</h2><span class="cbn-cls">${c.n} ${b.level}${s.sub ? " · " + esc(s.sub) : ""}</span>${wm ? `<button class="wild-badge" data-a="tab" data-v="actions">${ICON.paw}<span>${esc(wm.n)}</span></button>` : ""}</div>
       <button class="btn fight-btn" data-a="combatOpen">${ICON.sword}<span>Combat</span></button>
     </section>
     <section class="vitals">
@@ -3421,15 +3456,16 @@ function viewSheet() {
         <div class="hp-quick"><button class="mini dmg" data-a="hpQuick" data-v="-1" aria-label="Retirer 1 PV">−1</button><button class="mini" data-a="hpModal">Ajuster</button><button class="mini heal" data-a="hpQuick" data-v="1" aria-label="Ajouter 1 PV">+1</button></div>
       </div>
       <div class="stat-tiles">
-        <div class="tile"><span class="lbl">CA</span><b>${s.ac}</b><span class="tsub">${esc(s.acNote)}</span>${s.armorWarn ? '<span class="warn">non maîtrisée</span>' : ""}</div>
+        <div class="tile ${wm ? "wild" : ""}"><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b><span class="tsub">${wm ? esc(wm.n) : esc(s.acNote)}</span>${s.armorWarn ? '<span class="warn">non maîtrisée</span>' : ""}</div>
         <button class="tile roll" data-a="r20" data-l="Initiative" data-m="${s.init}"><span class="lbl">Initiative</span><b>${sg(s.init)}</b><span class="tsub">${ICON.d20}</span></button>
-        <div class="tile"><span class="lbl">Vitesse</span><b>${fmtM(s.speed)}</b><span class="tsub">${s.darkvision ? "Vision " + fmtM(s.darkvision) : "&nbsp;"}</span></div>
+        <div class="tile ${wm ? "wild" : ""}"><span class="lbl">Vitesse</span><b>${wm ? esc(wm.sp.split(",")[0]) : fmtM(s.speed)}</b><span class="tsub">${s.darkvision ? "Vision " + fmtM(s.darkvision) : "&nbsp;"}</span></div>
         <div class="tile"><span class="lbl">Maîtrise</span><b>${sg(s.pb)}</b><span class="tsub">Perc. passive ${10 + s.perc}</span></div>
         <button class="tile ${p.insp ? "lit" : ""}" data-a="insp" aria-pressed="${p.insp}"><span class="lbl">Inspiration</span><b>${p.insp ? "★" : "☆"}</b><span class="tsub">héroïque</span></button>
       </div>
     </section>
     ${down ? deathSaves(p) : ""}
-    <section class="abil-strip">${ABK.map((k) => {
+    <section class="abil-strip ${wm ? "wild" : ""}">${ABK.map((k) => {
+      if (wm && ["for", "dex", "con"].includes(k)) { const w = wildAbil(s, wm, k); return `<div class="abil beast"><button class="ab-main" data-a="r20" data-l="${esc(wm.n)} — ${ABIL[k].n}" data-m="${w.v}"><span class="lbl"><span class="lf">${ABIL[k].n}</span><span class="ls">${ABIL[k].s}</span></span><b>${sg(w.v)}</b><span class="ab-score">${w.score}</span></button><button class="ab-save ${w.pr ? "pr" : ""}" data-a="r20" data-l="${esc(wm.n)} — sauvegarde de ${ABIL[k].n}" data-m="${w.sv}"><i></i>JS ${sg(w.sv)}</button></div>`; }
       const sv = s.saves.find((x) => x.k === k);
       return `<div class="abil"><button class="ab-main" data-a="r20" data-l="Test de ${ABIL[k].n}" data-m="${s.m[k]}"><span class="lbl"><span class="lf">${ABIL[k].n}</span><span class="ls">${ABIL[k].s}</span></span><b>${sg(s.m[k])}</b><span class="ab-score">${s.ab[k]}</span></button>
         <button class="ab-save ${sv.pr ? "pr" : ""}" data-a="r20" data-l="Sauvegarde de ${ABIL[k].n}" data-m="${sv.v}"><i></i>JS ${sg(sv.v)}</button></div>`;
@@ -3504,7 +3540,7 @@ function actionParts(ch, s) {
 function tabActions(ch, s) {
   const b = ch.b;
   const { atk, cantHtml, extras } = actionParts(ch, s);
-  return `<div class="cols">
+  return `<div class="cols">${typeof wildPanel === "function" ? wildPanel(ch, s, "span-all") : ""}
     <section class="panel"><h3 class="ph">Attaques</h3><p class="mute small">Attaques par action : ${s.apa}${s.crit < 20 ? " · critique sur " + s.crit + "-20" : ""}${b.cls === "moine" ? " · arts martiaux " + s.maDie.slice(1) : ""}</p>
       ${atk}${cantHtml}${extras.length ? `<div class="extras">${extras.join("")}</div>` : ""}</section>
     <section class="panel"><h3 class="ph">Ressources</h3>${s.resources.length ? s.resources.map((r) => resRow(ch, r)).join("") : '<p class="mute small">Aucune ressource limitée.</p>'}
@@ -3749,6 +3785,8 @@ function viewModal() {
     if (entry && entry.free) { const r = s.resources.find((x) => x.k === entry.free); if (r) { const left = r.max - (ch.p.res[r.k] || 0); opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="free" data-k="${r.k}" ${left > 0 ? "" : "disabled"}>Gratuit <small>(${left}/${r.max} par repos)</small></button>`); } }
     if (sp.ri) opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="ritual">En rituel (+10 minutes, sans emplacement)</button>`);
     inner = `<h3>${T_CAST} ${esc(sp.n)}</h3>${spellDetail(sp)}<div class="cast-opts">${opts.join("") || '<p class="mute">Aucun emplacement disponible pour ce sort.</p>'}</div>`;
+  } else if (m.k === "wsForms") {
+    inner = wildModal(ch, m);
   } else if (m.k === "item") {
     inner = itemModal(ch, m);
   } else if (m.k === "del") {
@@ -4110,11 +4148,12 @@ function applyDamage(ch, n) {
   if (ch.p.temp) { const t = Math.min(ch.p.temp, rest); ch.p.temp -= t; rest -= t; }
   ch.p.hp = Math.max(0, ch.p.hp - rest);
   if (ch.p.hp === 0 && ch.p.conc) ch.p.conc = null;
+  if (ch.p.hp === 0 && ch.p.wild) { ch.p.wild = null; toast("À 0 PV, vous reprenez votre forme normale."); }
 }
 function restDo(ch, kind) {
   const s = compute(ch.b, ch.p);
   if (kind === "long") {
-    ch.p.hp = s.hpMax; ch.p.temp = 0; ch.p.hdUsed = 0; ch.p.slots = {}; ch.p.pact = 0; ch.p.res = {}; ch.p.ds = { s: 0, f: 0 }; ch.p.conc = null;
+    ch.p.hp = s.hpMax; ch.p.temp = 0; ch.p.hdUsed = 0; ch.p.slots = {}; ch.p.pact = 0; ch.p.res = {}; ch.p.ds = { s: 0, f: 0 }; ch.p.conc = null; ch.p.wild = null;
     if (ch.b.species === "humain") ch.p.insp = true;
   } else {
     ch.p.pact = 0;
@@ -4509,6 +4548,7 @@ async function advAct(a, d, el) {
   if (typeof hbAct === "function" && (await hbAct(a, d, el))) return true;
   if (typeof srdAct === "function" && (await srdAct(a, d, el))) return true;
   if (typeof combatAct === "function" && (await combatAct(a, d, el))) return true;
+  if (typeof wildAct === "function" && wildAct(a, d, curChar())) return true;
   if (typeof hbioAct === "function" && (await hbioAct(a, d, el))) return true;
   if (typeof accAct === "function" && (await accAct(a, d, el))) return true;
   const ch = curChar();
@@ -4873,7 +4913,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.14.2";
+const APP_VERSION = "1.15.0";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -5995,6 +6035,138 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "monTy") { S.monTy = e.target.value; const l = $("#monList"); if (l && srdOk()) l.innerHTML = monRows(); }
 });
 
+/* Forge des Héros — Forme sauvage du druide (règles 2024 / SRD 5.2)
+   Formes connues : 4 (niv. 2), 6 (niv. 4), 8 (niv. 8). FP max : 1/4, 1/2 (niv. 4), 1 (niv. 8) ; vol au niv. 8.
+   Durée : niveau ÷ 2 heures. PV temporaires : niveau de druide. Cercle de la Lune (niv. 3) : FP max niveau ÷ 3,
+   CA au moins 13 + Sagesse, PV temporaires 3 × niveau. */
+
+function crTxt(n) { return n === 0.125 ? "1/8" : n === 0.25 ? "1/4" : n === 0.5 ? "1/2" : String(n); }
+function isMoon(b) { return b.cls === "druide" && b.level >= 3 && b.subHb === "hb_phb_druide_lune"; }
+function wildRules(b) {
+  if (b.cls !== "druide" || b.level < 2) return null;
+  const L = b.level, moon = isMoon(b);
+  const base = L >= 8 ? 1 : L >= 4 ? 0.5 : 0.25;
+  return {
+    known: L >= 8 ? 8 : L >= 4 ? 6 : 4,
+    cr: moon ? Math.max(base, Math.floor(L / 3)) : base,
+    fly: L >= 8,
+    hours: Math.floor(L / 2),
+    thp: moon ? 3 * L : L,
+    moon,
+    spells: L >= 18,
+  };
+}
+const flies = (m) => /\b(vol|fly)\b/i.test(m.sp || "");
+function wildEligible(b) {
+  const r = wildRules(b);
+  if (!r || typeof MONSTERS === "undefined") return [];
+  return Object.entries(MONSTERS).filter(([, m]) => /^(bête|beast)$/i.test(m.ty) && crNum(m.cr) <= r.cr && (r.fly || !flies(m)))
+    .sort((x, y) => crNum(y[1].cr) - crNum(x[1].cr) || x[1].n.localeCompare(y[1].n, "fr"));
+}
+/* Force, Dextérité, Constitution de la bête ; sauvegarde : le meilleur bonus */
+function wildAbil(s, m, a) {
+  const i = ABK.indexOf(a), v = mod(m.ab[i]), sv = s.saves.find((x) => x.k === a);
+  return { v, score: m.ab[i], pr: sv.pr, sv: Math.max(sv.v, v + (sv.pr ? s.pb : 0)) };
+}
+function wildAC(ch, s, m) { return wildRules(ch.b).moon ? Math.max(m.ac, 13 + s.m.sag) : m.ac; }
+
+/* bloc de la bête : caractéristiques physiques de la bête, mentales du druide */
+function wildCard(ch, s, m, k) {
+  const mods = m.ab.map((v) => mod(v));
+  const abil = ABK.map((a, i) => {
+    const mine = i >= 3, v = mine ? s.m[a] : mods[i], score = mine ? s.ab[a] : m.ab[i];
+    const sv = s.saves.find((x) => x.k === a), svb = Math.max(sv.v, mine ? sv.v : mods[i] + (sv.pr ? s.pb : 0));
+    return `<div class="${mine ? "mine" : "beast"}"><span class="lbl">${ABIL[a].s}</span><button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${ABIL[a].n}" data-m="${v}">${sg(v)}</button><small>${score} · JS <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — sauvegarde de ${ABIL[a].n}" data-m="${svb}">${sg(svb)}</button></small></div>`;
+  }).join("");
+  const sec = (title, arr) => (arr && arr.length ? `<h4 class="sb-h">${title}</h4>${arr.map(([n, d]) => `<p class="sb-p"><b>${esc(n)}.</b> ${sbText(d, m.n + " — " + n.replace(/ \(.*$/, ""))}</p>`).join("")}` : "");
+  const r = wildRules(ch.b);
+  return `<div class="wild-card">
+    <div class="wild-head"><span class="wild-ic">${ICON.paw}</span><div><span class="eyebrow">Forme sauvage · FP ${esc(m.cr)}</span><h3>${esc(m.n)}</h3></div><button class="btn small ghost" data-a="wsEnd">Reprendre ma forme</button></div>
+    <div class="sb-vit"><div><span class="lbl">CA</span><b>${wildAC(ch, s, m)}</b>${r.moon && wildAC(ch, s, m) > m.ac ? "<small>Lune</small>" : ""}</div>
+      <div><span class="lbl">PV temp.</span><b>${ch.p.temp || 0}</b><small>sur ${r.thp}</small></div>
+      <div><span class="lbl">Taille</span><b class="sm">${esc(m.sz)}</b></div></div>
+    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(m.sp)}${m.sen ? ` · <span class="lbl">Sens</span> ${esc(m.sen)}` : ""}</p>
+    <div class="ro-abil wild-abil">${abil}</div>
+    ${m.sk ? `<p class="small"><span class="lbl">Compétences de la bête</span> ${m.sk.map(([sk, v]) => `${SKILLS[sk].n} <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${SKILLS[sk].n}" data-m="${v}">${sg(v)}</button>`).join(", ")}</p>` : ""}
+    ${sec("Actions", m.act)}${sec("Actions bonus", m.ba)}${sec("Traits", m.tr)}
+    <details class="wild-rules"><summary>Règles sous forme sauvage</summary><ul class="small">
+      <li>Vous gardez vos points de vie et vos dés de vie, votre Intelligence, Sagesse et Charisme, vos aptitudes de classe, vos langues et vos dons. Les PV temporaires (${r.thp}) s’absorbent en premier.</li>
+      <li>Force, Dextérité et Constitution sont celles de la bête. Pour un jet de sauvegarde ou de compétence, prenez le meilleur bonus entre le vôtre et celui de la bête.</li>
+      <li>${r.spells ? "Vous pouvez lancer des sorts (sauf composante matérielle coûteuse)." : "Vous ne pouvez pas lancer de sorts, mais la concentration en cours continue."}</li>
+      <li>La forme dure ${r.hours} heure${r.hours > 1 ? "s" : ""}. Vous la quittez par une action bonus, à 0 PV, si vous êtes neutralisé ou en reprenant une Forme sauvage.</li>
+    </ul></details>
+  </div>`;
+}
+
+/* panneau complet : utilisations, formes connues, ou la bête si transformé */
+function wildPanel(ch, s, cls) {
+  const b = ch.b, p = ch.p, r = wildRules(b);
+  if (!r) return "";
+  if (typeof srdLoad === "function") srdLoad();
+  const res = s.resources.find((x) => x.k === "ws"), left = res ? res.max - (p.res.ws || 0) : 0;
+  const ready = typeof MONSTERS !== "undefined";
+  const cur = p.wild && ready && MONSTERS[p.wild.k];
+  if (cur) return `<section class="panel wild-panel on ${cls || ""}">${wildCard(ch, s, cur, p.wild.k)}</section>`;
+  const forms = (p.forms || []).filter((k) => !ready || MONSTERS[k]);
+  const row = (k) => { const m = MONSTERS[k], ok = crNum(m.cr) <= r.cr && (r.fly || !flies(m)); return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">FP ${esc(m.cr)} · CA ${wildAC(ch, s, m)} · ${esc(m.sp)}${ok ? "" : " · hors de portée"}</span></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Se transformer</button></div>`; };
+  return `<section class="panel wild-panel ${cls || ""}">
+    <div class="adv-head"><h3 class="ph">${ICON.paw}Forme sauvage</h3><span class="pill">${left}/${res ? res.max : 0}</span></div>
+    <p class="mute small">Action bonus · bête de FP ${crTxt(r.cr)} maximum${r.fly ? "" : ", sans vitesse de vol"} · ${r.hours} h · ${r.thp} PV temporaires${r.moon ? " · Cercle de la Lune" : ""}</p>
+    ${!ready ? srdWait("des bêtes") : forms.length ? forms.map(row).join("") : `<p class="mute small">Choisissez d’abord les bêtes que vous connaissez (${r.known} maximum).</p>`}
+    <div class="row-btns"><button class="btn small ghost" data-a="wsForms">Mes formes connues (${forms.length}/${r.known})</button></div>
+  </section>`;
+}
+
+/* choix des formes connues */
+function wildModal(ch, m) {
+  const b = ch.b, p = ch.p, r = wildRules(b);
+  if (!r) return "";
+  const forms = p.forms || [];
+  return `<h3>Formes connues</h3>
+    <p class="mute">Vous connaissez ${r.known} formes de bête (FP ${crTxt(r.cr)} maximum${r.fly ? "" : ", sans vol"}). Vous pouvez en changer une à chaque repos long. ${forms.length}/${r.known} choisies.</p>
+    <label class="field"><span>Rechercher</span><input id="wsQ" value="${esc(S.wsQ || "")}" placeholder="Loup, ours, araignée…" autocomplete="off"></label>
+    <div class="mi-list" id="wsList">${wildRows(ch)}</div>`;
+}
+function wildRows(ch) {
+  if (typeof MONSTERS === "undefined") return srdWait("des bêtes");
+  const forms = ch.p.forms || [], q = normQ(S.wsQ);
+  const list = wildEligible(ch.b).filter(([, x]) => !q || normQ(x.n).includes(q) || (x.en && normQ(x.en).includes(q)));
+  return list.slice(0, 80).map(([k, x]) => { const on = forms.includes(k); return `<button class="mi-row wild-pick ${on ? "on" : ""}" data-a="wsToggle" data-k="${k}" aria-pressed="${on}"><b>${esc(x.n)}</b><span class="mute small">FP ${esc(x.cr)} · CA ${x.ac} · ${x.hp} PV · ${esc(x.sp)}</span><span class="mi-plus">${on ? ICON.check : ICON.plus}</span></button>`; }).join("") || '<p class="mute small">Aucune bête ne correspond.</p>';
+}
+
+function wildAct(a, d, ch) {
+  if (!ch) return false;
+  const p = ch.p, r = wildRules(ch.b);
+  switch (a) {
+    case "wsForms": S.wsQ = ""; S.modal = { k: "wsForms" }; return true;
+    case "wsToggle": {
+      p.forms = p.forms || [];
+      if (p.forms.includes(d.k)) p.forms = p.forms.filter((k) => k !== d.k);
+      else if (p.forms.length >= r.known) { toast(`Vous connaissez déjà ${r.known} formes : retirez-en une d’abord.`); return true; }
+      else p.forms.push(d.k);
+      saveSoon(ch); return true;
+    }
+    case "wsGo": {
+      const s = compute(ch.b, p), res = s.resources.find((x) => x.k === "ws");
+      if (!res || res.max - (p.res.ws || 0) <= 0) { toast("Plus d’utilisation de Forme sauvage : un repos court en rend une."); return true; }
+      p.res.ws = (p.res.ws || 0) + 1;
+      p.wild = { k: d.k };
+      p.temp = Math.max(p.temp || 0, r.thp);
+      S.modal = null; saveSoon(ch);
+      toast(`Vous prenez la forme : ${MONSTERS[d.k].n}. +${r.thp} PV temporaires.`);
+      return true;
+    }
+    case "wsEnd": p.wild = null; saveSoon(ch); toast("Vous reprenez votre forme normale."); return true;
+  }
+  return false;
+}
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "wsQ") return;
+  S.wsQ = e.target.value;
+  const ch = typeof curChar === "function" && curChar(), l = $("#wsList");
+  if (ch && l) l.innerHTML = wildRows(ch);
+});
+
 /* Forge des Héros — mode combat.
    Joueur : tout ce que le personnage peut faire pendant son tour, classé par action, action bonus et réaction.
    MJ : suivi plein écran de l’ordre de combat (tour en cours, PV, états, actions des monstres). */
@@ -6053,6 +6225,7 @@ function viewCombat() {
   const me = typeof FB !== "undefined" && FB.uid ? FB.uid + "_" + ch.id : null;
   const myTurn = ord && ord.list[ord.turn] && ord.list[ord.turn].ref === me;
   const parts = actionParts(ch, s);
+  const wm = p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[p.wild.k] : null;
   const spells = s.spells.filter((x) => !x.ri || x.l === 0);
   const castT = (x) => String(x.t || "");
   const spA = spells.filter((x) => /action/i.test(castT(x)) && !RX_BONUS.test(castT(x)) && !RX_REACT.test(castT(x)) && !(x.l === 0 && (x.atk || x.sv || x.dmg)));
@@ -6082,7 +6255,7 @@ function viewCombat() {
         <div class="cb-hp"><button class="hp-num" data-a="hpModal"><b>${p.hp}</b><span>/ ${s.hpMax}</span></button>${p.temp ? `<span class="temp">+${p.temp} temp.</span>` : ""}</div>
         <div class="hp-bar"><i style="width:${hpPct}%"></i></div>
         <div class="cb-hpq"><button class="mini dmg" data-a="hpQuick" data-v="-1">−1</button><button class="btn small dmgb" data-a="hpModal">Dégâts / soins</button><button class="mini heal" data-a="hpQuick" data-v="1">+1</button></div>
-        <div class="cb-stats"><div><span class="lbl">CA</span><b>${s.ac}</b></div><div><span class="lbl">Vitesse</span><b>${fmtM(s.speed)}</b></div><div><span class="lbl">Init.</span><b>${sg(s.init)}</b></div><div><span class="lbl">Perc. passive</span><b>${10 + s.perc}</b></div></div>
+        <div class="cb-stats"><div><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b></div><div><span class="lbl">Vitesse</span><b>${wm ? esc(wm.sp.split(",")[0]) : fmtM(s.speed)}</b></div><div><span class="lbl">Init.</span><b>${sg(s.init)}</b></div><div><span class="lbl">Perc. passive</span><b>${10 + s.perc}</b></div></div>
       </section>
       ${p.hp <= 0 ? deathSaves(p) : ""}
       <section class="panel cb-turn o3"><h3 class="ph">Votre tour</h3>
@@ -6095,6 +6268,7 @@ function viewCombat() {
       <section class="panel o7"><div class="cond-pick"><span class="lbl">États</span><div class="chips">${CONDITIONS.map((x) => chip(COND_L[x], p.cond.includes(x), "cond", `data-v="${x}"`)).join("")}</div></div></section>
     </div>
     <div class="cb-right o5">
+      ${typeof wildPanel === "function" ? wildPanel(ch, s, "cb-wild") : ""}
       <section class="panel cb-sec ${t.a ? "spent" : ""}"><div class="cb-head"><span class="cb-badge a">${ICON.sword}</span><h3 class="ph">Action</h3><span class="mute small">Attaques par action : ${s.apa}</span></div>
         ${parts.atk}${parts.cantHtml}
         ${spA.length ? `<p class="lvl-sep">Sorts (1 action)</p>${spA.map((x) => combatSpellRow(x, b)).join("")}` : ""}

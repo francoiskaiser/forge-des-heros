@@ -56,6 +56,7 @@ function viewCombat() {
   const me = typeof FB !== "undefined" && FB.uid ? FB.uid + "_" + ch.id : null;
   const myTurn = ord && ord.list[ord.turn] && ord.list[ord.turn].ref === me;
   const parts = actionParts(ch, s);
+  const wm = p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[p.wild.k] : null;
   const spells = s.spells.filter((x) => !x.ri || x.l === 0);
   const castT = (x) => String(x.t || "");
   const spA = spells.filter((x) => /action/i.test(castT(x)) && !RX_BONUS.test(castT(x)) && !RX_REACT.test(castT(x)) && !(x.l === 0 && (x.atk || x.sv || x.dmg)));
@@ -85,7 +86,7 @@ function viewCombat() {
         <div class="cb-hp"><button class="hp-num" data-a="hpModal"><b>${p.hp}</b><span>/ ${s.hpMax}</span></button>${p.temp ? `<span class="temp">+${p.temp} temp.</span>` : ""}</div>
         <div class="hp-bar"><i style="width:${hpPct}%"></i></div>
         <div class="cb-hpq"><button class="mini dmg" data-a="hpQuick" data-v="-1">−1</button><button class="btn small dmgb" data-a="hpModal">Dégâts / soins</button><button class="mini heal" data-a="hpQuick" data-v="1">+1</button></div>
-        <div class="cb-stats"><div><span class="lbl">CA</span><b>${s.ac}</b></div><div><span class="lbl">Vitesse</span><b>${fmtM(s.speed)}</b></div><div><span class="lbl">Init.</span><b>${sg(s.init)}</b></div><div><span class="lbl">Perc. passive</span><b>${10 + s.perc}</b></div></div>
+        <div class="cb-stats"><div><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b></div><div><span class="lbl">Vitesse</span><b>${wm ? esc(wm.sp.split(",")[0]) : fmtM(s.speed)}</b></div><div><span class="lbl">Init.</span><b>${sg(s.init)}</b></div><div><span class="lbl">Perc. passive</span><b>${10 + s.perc}</b></div></div>
       </section>
       ${p.hp <= 0 ? deathSaves(p) : ""}
       <section class="panel cb-turn o3"><h3 class="ph">Votre tour</h3>
@@ -98,6 +99,7 @@ function viewCombat() {
       <section class="panel o7"><div class="cond-pick"><span class="lbl">États</span><div class="chips">${CONDITIONS.map((x) => chip(COND_L[x], p.cond.includes(x), "cond", `data-v="${x}"`)).join("")}</div></div></section>
     </div>
     <div class="cb-right o5">
+      ${typeof wildPanel === "function" ? wildPanel(ch, s, "cb-wild") : ""}
       <section class="panel cb-sec ${t.a ? "spent" : ""}"><div class="cb-head"><span class="cb-badge a">${ICON.sword}</span><h3 class="ph">Action</h3><span class="mute small">Attaques par action : ${s.apa}</span></div>
         ${parts.atk}${parts.cantHtml}
         ${spA.length ? `<p class="lvl-sep">Sorts (1 action)</p>${spA.map((x) => combatSpellRow(x, b)).join("")}` : ""}

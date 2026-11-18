@@ -2,6 +2,11 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.15.0 — 18 novembre 2026
+- **Forme sauvage du druide** (onglet Actions et mode Combat) : choisissez vos formes connues parmi les bêtes du SRD autorisées à votre niveau (4, 6 puis 8 formes ; FP 1/4, 1/2 puis 1 ; vol à partir du niveau 8), puis « Se transformer » : une utilisation est dépensée et les PV temporaires sont ajoutés.
+- Sous forme sauvage : la fiche affiche la bête (CA, vitesse, Force, Dextérité et Constitution de la bête, sauvegardes avec le meilleur bonus) avec ses attaques à lancer d'un toucher, et un rappel des règles. « Reprendre ma forme » pour revenir ; retour automatique à 0 PV et au repos long.
+- Cercle de la Lune : FP maximum égal au tiers du niveau, CA d'au moins 13 + Sagesse, PV temporaires égaux à 3 × le niveau.
+
 ## 1.14.2 — 3 novembre 2026
 - Étape Sorts : rappel sous « Sorts préparés » des emplacements de sorts du personnage (ex. druide niveau 6 : 4 de niveau 1, 3 de niveau 2, 3 de niveau 3), pour ne plus confondre les deux. Le nombre de sorts préparés suit la table des règles 2024 (druide niveau 6 : 10).
 

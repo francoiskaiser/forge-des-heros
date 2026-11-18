@@ -2,7 +2,7 @@
 import json, os, subprocess, sys, glob
 
 SRC = 'src/'
-FILES = ['data.js', 'data2.js', 'data3.js', 'rules.js', 'app.js', 'adventure.js', 'account.js', 'settings.js', 'homebrew.js', 'phb.js', 'hbio.js', 'bestiary.js', 'combat.js']
+FILES = ['data.js', 'data2.js', 'data3.js', 'rules.js', 'app.js', 'adventure.js', 'account.js', 'settings.js', 'homebrew.js', 'phb.js', 'hbio.js', 'bestiary.js', 'wild.js', 'combat.js']
 css = open(SRC + 'style.css').read()
 reset = ":root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}\n"
 
@@ -101,7 +101,11 @@ if ("serviceWorker" in navigator) {{
 os.makedirs('pwa/en', exist_ok=True)
 # données SRD (bestiaire, objets magiques), chargées à la demande
 import shutil
-subprocess.run(['node', 'tools/srd/build_srd.js'], check=True)
+# bestiaire et objets du SRD : régénérés si la base 5e-database est présente, sinon on garde tools/srd/out
+if os.path.exists(os.path.expanduser('~/5e-bits/5e-database')):
+    subprocess.run(['node', 'tools/srd/build_srd.js'], check=True)
+elif not os.path.exists('tools/srd/out/srd.fr.js'):
+    sys.exit('tools/srd/out manquant : copiez srd.js et en/srd.js publiés dans tools/srd/out/')
 shutil.copy('tools/srd/out/srd.fr.js', 'pwa/srd.js')
 shutil.copy('tools/srd/out/srd.en.js', 'pwa/en/srd.js')
 fr, _ = page('fr')

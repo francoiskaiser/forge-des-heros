@@ -3,6 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const ICON = {
+  paw: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="6.5" cy="10" rx="2" ry="2.6"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18" cy="10" rx="2" ry="2.6"/><path d="M12 11.5c-2.6 0-5.5 3.6-5.5 6.1 0 1.6 1.2 2.4 2.6 2.4 1.2 0 1.9-.6 2.9-.6s1.7.6 2.9.6c1.4 0 2.6-.8 2.6-2.4 0-2.5-2.9-6.1-5.5-6.1z"/></g></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></g></svg>',
   sword: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4H20v5.5L9.5 20 4 14.5zM7 12l5 5M4.5 19.5l2-2"/></g></svg>',
   skills: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M4 12h9M4 18h9"/><path d="m16 6 1.5 1.5L20 5M16 12l1.5 1.5L20 11M16 18l1.5 1.5L20 17"/></g></svg>',
@@ -512,6 +513,8 @@ function viewSheet() {
   // [clé, libellé, libellé court (barre du bas sur téléphone), icône]
   const tabs = [["actions", "Actions", "Actions", "sword"], ["carac", "Compétences", "Compét.", "skills"], ...(s.spells.length ? [["sorts", "Sorts", "Sorts", "spark"]] : []), ["inv", "Inventaire", "Sac", "bag"], ["traits", "Aptitudes", "Aptitudes", "scroll"], ...(typeof FB !== "undefined" && FB.ok ? [["adv", "Aventure", "Aventure", "flag"]] : []), ["notes", "Notes", "Notes", "notes"]];
   const tabBody = { actions: tabActions, carac: tabSkills, sorts: tabSpells, inv: tabInventory, traits: tabTraits, notes: tabNotes, adv: typeof tabAdventure === "function" ? tabAdventure : tabActions }[S.tab] || tabActions;
+  const wm = ch.p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[ch.p.wild.k] : null;
+  if (ch.p.wild && typeof srdLoad === "function") srdLoad();
   return `<header class="topbar sheet-top">
     <button class="icon-btn" data-a="home" aria-label="Retour">${ICON.back}</button>
     <div class="tb-title"><strong>${esc(b.name)}</strong><span class="eyebrow">${sp.n} · ${c.n} ${b.level}${s.sub ? " · " + esc(s.sub) : ""}</span></div>
@@ -526,7 +529,7 @@ function viewSheet() {
     <aside class="sheet-hero">
     <section class="char-banner" style="--cc:${classColor(b.cls)}">
       <button class="banner-av" data-a="editAt" data-v="details" aria-label="Changer le portrait">${avatar(b, "xl")}</button>
-      <div class="cbn-id"><span class="eyebrow">${sp.n}${BACKGROUNDS[b.bg] ? " · " + esc(BACKGROUNDS[b.bg].n) : ""}</span><h2>${esc(b.name)}</h2><span class="cbn-cls">${c.n} ${b.level}${s.sub ? " · " + esc(s.sub) : ""}</span></div>
+      <div class="cbn-id"><span class="eyebrow">${sp.n}${BACKGROUNDS[b.bg] ? " · " + esc(BACKGROUNDS[b.bg].n) : ""}</span><h2>${esc(b.name)}</h2><span class="cbn-cls">${c.n} ${b.level}${s.sub ? " · " + esc(s.sub) : ""}</span>${wm ? `<button class="wild-badge" data-a="tab" data-v="actions">${ICON.paw}<span>${esc(wm.n)}</span></button>` : ""}</div>
       <button class="btn fight-btn" data-a="combatOpen">${ICON.sword}<span>Combat</span></button>
     </section>
     <section class="vitals">
@@ -537,15 +540,16 @@ function viewSheet() {
         <div class="hp-quick"><button class="mini dmg" data-a="hpQuick" data-v="-1" aria-label="Retirer 1 PV">−1</button><button class="mini" data-a="hpModal">Ajuster</button><button class="mini heal" data-a="hpQuick" data-v="1" aria-label="Ajouter 1 PV">+1</button></div>
       </div>
       <div class="stat-tiles">
-        <div class="tile"><span class="lbl">CA</span><b>${s.ac}</b><span class="tsub">${esc(s.acNote)}</span>${s.armorWarn ? '<span class="warn">non maîtrisée</span>' : ""}</div>
+        <div class="tile ${wm ? "wild" : ""}"><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b><span class="tsub">${wm ? esc(wm.n) : esc(s.acNote)}</span>${s.armorWarn ? '<span class="warn">non maîtrisée</span>' : ""}</div>
         <button class="tile roll" data-a="r20" data-l="Initiative" data-m="${s.init}"><span class="lbl">Initiative</span><b>${sg(s.init)}</b><span class="tsub">${ICON.d20}</span></button>
-        <div class="tile"><span class="lbl">Vitesse</span><b>${fmtM(s.speed)}</b><span class="tsub">${s.darkvision ? "Vision " + fmtM(s.darkvision) : "&nbsp;"}</span></div>
+        <div class="tile ${wm ? "wild" : ""}"><span class="lbl">Vitesse</span><b>${wm ? esc(wm.sp.split(",")[0]) : fmtM(s.speed)}</b><span class="tsub">${s.darkvision ? "Vision " + fmtM(s.darkvision) : "&nbsp;"}</span></div>
         <div class="tile"><span class="lbl">Maîtrise</span><b>${sg(s.pb)}</b><span class="tsub">Perc. passive ${10 + s.perc}</span></div>
         <button class="tile ${p.insp ? "lit" : ""}" data-a="insp" aria-pressed="${p.insp}"><span class="lbl">Inspiration</span><b>${p.insp ? "★" : "☆"}</b><span class="tsub">héroïque</span></button>
       </div>
     </section>
     ${down ? deathSaves(p) : ""}
-    <section class="abil-strip">${ABK.map((k) => {
+    <section class="abil-strip ${wm ? "wild" : ""}">${ABK.map((k) => {
+      if (wm && ["for", "dex", "con"].includes(k)) { const w = wildAbil(s, wm, k); return `<div class="abil beast"><button class="ab-main" data-a="r20" data-l="${esc(wm.n)} — ${ABIL[k].n}" data-m="${w.v}"><span class="lbl"><span class="lf">${ABIL[k].n}</span><span class="ls">${ABIL[k].s}</span></span><b>${sg(w.v)}</b><span class="ab-score">${w.score}</span></button><button class="ab-save ${w.pr ? "pr" : ""}" data-a="r20" data-l="${esc(wm.n)} — sauvegarde de ${ABIL[k].n}" data-m="${w.sv}"><i></i>JS ${sg(w.sv)}</button></div>`; }
       const sv = s.saves.find((x) => x.k === k);
       return `<div class="abil"><button class="ab-main" data-a="r20" data-l="Test de ${ABIL[k].n}" data-m="${s.m[k]}"><span class="lbl"><span class="lf">${ABIL[k].n}</span><span class="ls">${ABIL[k].s}</span></span><b>${sg(s.m[k])}</b><span class="ab-score">${s.ab[k]}</span></button>
         <button class="ab-save ${sv.pr ? "pr" : ""}" data-a="r20" data-l="Sauvegarde de ${ABIL[k].n}" data-m="${sv.v}"><i></i>JS ${sg(sv.v)}</button></div>`;
@@ -620,7 +624,7 @@ function actionParts(ch, s) {
 function tabActions(ch, s) {
   const b = ch.b;
   const { atk, cantHtml, extras } = actionParts(ch, s);
-  return `<div class="cols">
+  return `<div class="cols">${typeof wildPanel === "function" ? wildPanel(ch, s, "span-all") : ""}
     <section class="panel"><h3 class="ph">Attaques</h3><p class="mute small">Attaques par action : ${s.apa}${s.crit < 20 ? " · critique sur " + s.crit + "-20" : ""}${b.cls === "moine" ? " · arts martiaux " + s.maDie.slice(1) : ""}</p>
       ${atk}${cantHtml}${extras.length ? `<div class="extras">${extras.join("")}</div>` : ""}</section>
     <section class="panel"><h3 class="ph">Ressources</h3>${s.resources.length ? s.resources.map((r) => resRow(ch, r)).join("") : '<p class="mute small">Aucune ressource limitée.</p>'}
@@ -865,6 +869,8 @@ function viewModal() {
     if (entry && entry.free) { const r = s.resources.find((x) => x.k === entry.free); if (r) { const left = r.max - (ch.p.res[r.k] || 0); opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="free" data-k="${r.k}" ${left > 0 ? "" : "disabled"}>Gratuit <small>(${left}/${r.max} par repos)</small></button>`); } }
     if (sp.ri) opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="ritual">En rituel (+10 minutes, sans emplacement)</button>`);
     inner = `<h3>${T_CAST} ${esc(sp.n)}</h3>${spellDetail(sp)}<div class="cast-opts">${opts.join("") || '<p class="mute">Aucun emplacement disponible pour ce sort.</p>'}</div>`;
+  } else if (m.k === "wsForms") {
+    inner = wildModal(ch, m);
   } else if (m.k === "item") {
     inner = itemModal(ch, m);
   } else if (m.k === "del") {
@@ -1226,11 +1232,12 @@ function applyDamage(ch, n) {
   if (ch.p.temp) { const t = Math.min(ch.p.temp, rest); ch.p.temp -= t; rest -= t; }
   ch.p.hp = Math.max(0, ch.p.hp - rest);
   if (ch.p.hp === 0 && ch.p.conc) ch.p.conc = null;
+  if (ch.p.hp === 0 && ch.p.wild) { ch.p.wild = null; toast("À 0 PV, vous reprenez votre forme normale."); }
 }
 function restDo(ch, kind) {
   const s = compute(ch.b, ch.p);
   if (kind === "long") {
-    ch.p.hp = s.hpMax; ch.p.temp = 0; ch.p.hdUsed = 0; ch.p.slots = {}; ch.p.pact = 0; ch.p.res = {}; ch.p.ds = { s: 0, f: 0 }; ch.p.conc = null;
+    ch.p.hp = s.hpMax; ch.p.temp = 0; ch.p.hdUsed = 0; ch.p.slots = {}; ch.p.pact = 0; ch.p.res = {}; ch.p.ds = { s: 0, f: 0 }; ch.p.conc = null; ch.p.wild = null;
     if (ch.b.species === "humain") ch.p.insp = true;
   } else {
     ch.p.pact = 0;

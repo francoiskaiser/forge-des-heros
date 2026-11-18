@@ -280,6 +280,7 @@ async function advAct(a, d, el) {
   if (typeof hbAct === "function" && (await hbAct(a, d, el))) return true;
   if (typeof srdAct === "function" && (await srdAct(a, d, el))) return true;
   if (typeof combatAct === "function" && (await combatAct(a, d, el))) return true;
+  if (typeof wildAct === "function" && wildAct(a, d, curChar())) return true;
   if (typeof hbioAct === "function" && (await hbioAct(a, d, el))) return true;
   if (typeof accAct === "function" && (await accAct(a, d, el))) return true;
   const ch = curChar();
