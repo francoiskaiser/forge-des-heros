@@ -4,7 +4,36 @@ const mod = (s) => Math.floor((s - 10) / 2);
 const sg = (n) => (n >= 0 ? "+" + n : "−" + Math.abs(n));
 const pbOf = (lv) => 2 + Math.floor((lv - 1) / 4);
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const fmtM = (m) => LANG === "en" ? Math.round(m / 0.3) + " ft" : (Number.isInteger(m) ? m : m.toFixed(1).replace(".", ",")) + " m";
+/* Distances : mètres (pieds en anglais), cases de quadrillage (1 case = 1,5 m = 5 ft), ou les deux — réglage par appareil */
+const Dist = {
+  get() { try { return (typeof localStorage !== "undefined" && localStorage.getItem("forge-dist")) || "both"; } catch (e) { return "both"; } },
+  set(v) { try { localStorage.setItem("forge-dist", v); } catch (e) { } },
+};
+const sqWord = (n) => (LANG === "en" ? (n > 1 ? K("squares") : K("square")) : n > 1 ? K("cases") : K("case"));
+const sqFmt = (n) => { const v = Math.round(n * 10) / 10; return (Number.isInteger(v) ? v : String(v).replace(".", LANG === "en" ? "." : ",")) + " " + sqWord(v); };
+const mOnly = (m) => (LANG === "en" ? Math.round(m / 0.3) + " ft" : (Number.isInteger(m) ? m : m.toFixed(1).replace(".", ",")) + " m");
+const fmtM = (m) => { const d = Dist.get(); return d === "m" ? mOnly(m) : d === "sq" ? sqFmt(m / 1.5) : mOnly(m) + " (" + sqFmt(m / 1.5) + ")"; };
+/* pour les tuiles : la valeur principale, et les cases en petit dessous en mode « les deux » */
+const fmtMTile = (m) => (Dist.get() === "both" ? mOnly(m) + '<small class="sq">' + sqFmt(m / 1.5) + "</small>" : fmtM(m));
+/* vitesse d’un bloc de créature (« 12 m, escalade 9 m ») : la première valeur, en tuile */
+function spTile(sp) {
+  const mt = /(\d+(?:[.,]\d+)?)/.exec(sp || "");
+  if (!mt) return esc(sp || "");
+  const v = parseFloat(mt[1].replace(",", "."));
+  return fmtMTile(LANG === "en" ? v * 0.3 : v);
+}
+/* convertit les distances d’un texte (« 12 m, escalade 9 m », « portée 24/96 m », « 30 ft. ») */
+function distTxt(t) {
+  const d = Dist.get();
+  if (d === "m" || !t) return t;
+  const num = (x) => parseFloat(String(x).replace(",", "."));
+  const rx = LANG === "en" ? /(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?\s*(?:ft\.?|feet|foot)(?![\w-])/g : /(\d+(?:,\d+)?)(?:\/(\d+(?:,\d+)?))?\s*m(?![\w²])/g;
+  const unit = LANG === "en" ? 5 : 1.5;
+  return String(t).replace(rx, (all, a, b) => {
+    const sq = b ? sqFmt(num(a) / unit).replace(/ \S+$/, "") + "/" + sqFmt(num(b) / unit) : sqFmt(num(a) / unit);
+    return d === "sq" ? sq : all + " (" + sq + ")";
+  });
+}
 
 const STD_ARRAY = [15, 14, 13, 12, 10, 8];
 const PB_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };

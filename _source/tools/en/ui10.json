@@ -51,5 +51,16 @@
 "ce sort": "this spell",
 "détails": "details",
 "Attaques de": "Attacks of",
-"action bonus": "bonus action"
+"action bonus": "bonus action",
+"Cases": "Squares",
+"Distances": "Distances",
+"Exemple : vitesse": "Example: speed",
+"Mètres": "Feet",
+"Mètres et cases": "Feet and squares",
+"Vitesses, portées et allonges. Une case de quadrillage vaut 1,5 mètre.": "Speeds, ranges and reach. One grid square is 5 feet.",
+"en cases": "in squares",
+"en mètres et en cases": "in feet and squares",
+"portée": "range",
+"Distances : ": "Distances: ",
+"en mètres": "in feet"
 }

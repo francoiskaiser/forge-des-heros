@@ -2,6 +2,10 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.17.0 — 18 décembre 2026
+- **Distances en cases** (1 case = 1,5 m ; 5 ft en anglais) : vitesses, portées des armes et des sorts, allonges et vitesses des créatures s'affichent aussi en cases, par exemple « 9 m (6 cases) » ou « portée 24/96 m (16/64 cases) ».
+- Nouveau réglage « Distances » (Compte et réglages) : Mètres, Cases ou Mètres et cases (par défaut). Le réglage est propre à chaque appareil.
+
 ## 1.16.0 — 18 décembre 2026
 - Forme sauvage : dans l'onglet Actions et en mode Combat, les attaques de la bête (Déchirure de l'ours-hibou, Morsure du loup…) remplacent celles du personnage, avec leurs boutons de jet d'attaque et de dégâts (dégâts en plus compris, ex. poison de l'araignée géante) et le rappel de l'Attaque multiple.
 - Sous forme sauvage, les sorts ne sont plus proposés en combat (ils reviennent au niveau 18 du druide).

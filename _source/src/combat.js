@@ -35,7 +35,7 @@ function combatSpellRow(x, b) {
   const dice = x.dmg ? (x.l === 0 ? scaleCantrip(x, b.level) : x.dmg) : null;
   const dmg = dice ? dice + (x.dmgBonus ? (x.dmgBonus > 0 ? "+" : "") + x.dmgBonus : "") : null;
   return `<div class="cb-row spell">
-    <button class="cb-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}${x.co ? '<i class="tagc" title="Concentration">C</i>' : ""}</b><span class="mute small">${x.l ? "Niv. " + x.l : "Tour de magie"} · ${esc(x.p)} · <u>détails</u></span></button>
+    <button class="cb-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}${x.co ? '<i class="tagc" title="Concentration">C</i>' : ""}</b><span class="mute small">${x.l ? "Niv. " + x.l : "Tour de magie"} · ${esc(distTxt(x.p))} · <u>détails</u></span></button>
     <div class="cb-acts">
       ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : ""}
       ${x.sv ? `<span class="rb dc">DD ${x.dc}<small>${ABIL[x.sv].s}</small></span>` : ""}
@@ -86,7 +86,7 @@ function viewCombat() {
         <div class="cb-hp"><button class="hp-num" data-a="hpModal"><b>${p.hp}</b><span>/ ${s.hpMax}</span></button>${p.temp ? `<span class="temp">+${p.temp} temp.</span>` : ""}</div>
         <div class="hp-bar"><i style="width:${hpPct}%"></i></div>
         <div class="cb-hpq"><button class="mini dmg" data-a="hpQuick" data-v="-1">−1</button><button class="btn small dmgb" data-a="hpModal">Dégâts / soins</button><button class="mini heal" data-a="hpQuick" data-v="1">+1</button></div>
-        <div class="cb-stats"><div><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b></div><div><span class="lbl">Vitesse</span><b>${wm ? esc(wm.sp.split(",")[0]) : fmtM(s.speed)}</b></div><div><span class="lbl">Init.</span><b>${sg(s.init)}</b></div><div><span class="lbl">Perc. passive</span><b>${10 + s.perc}</b></div></div>
+        <div class="cb-stats"><div><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b></div><div><span class="lbl">Vitesse</span><b>${wm ? spTile(wm.sp) : fmtMTile(s.speed)}</b></div><div><span class="lbl">Init.</span><b>${sg(s.init)}</b></div><div><span class="lbl">Perc. passive</span><b>${10 + s.perc}</b></div></div>
       </section>
       ${p.hp <= 0 ? deathSaves(p) : ""}
       <section class="panel cb-turn o3"><h3 class="ph">Votre tour</h3>

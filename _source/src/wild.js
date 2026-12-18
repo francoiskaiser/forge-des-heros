@@ -55,7 +55,7 @@ function wildCard(ch, s, m, k) {
     <div class="sb-vit"><div><span class="lbl">CA</span><b>${wildAC(ch, s, m)}</b>${r.moon && wildAC(ch, s, m) > m.ac ? "<small>Lune</small>" : ""}</div>
       <div><span class="lbl">PV temp.</span><b>${ch.p.temp || 0}</b><small>sur ${r.thp}</small></div>
       <div><span class="lbl">Taille</span><b class="sm">${esc(m.sz)}</b></div></div>
-    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(m.sp)}${m.sen ? ` · <span class="lbl">Sens</span> ${esc(m.sen)}` : ""}</p>
+    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(distTxt(m.sp))}${m.sen ? ` · <span class="lbl">Sens</span> ${esc(distTxt(m.sen))}` : ""}</p>
     <div class="ro-abil wild-abil">${abil}</div>
     ${m.sk ? `<p class="small"><span class="lbl">Compétences de la bête</span> ${m.sk.map(([sk, v]) => `${SKILLS[sk].n} <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${SKILLS[sk].n}" data-m="${v}">${sg(v)}</button>`).join(", ")}</p>` : ""}
     ${sec("Actions", m.act)}${sec("Actions bonus", m.ba)}${sec("Traits", m.tr)}
@@ -78,7 +78,7 @@ function wildPanel(ch, s, cls) {
   const cur = p.wild && ready && MONSTERS[p.wild.k];
   if (cur) return `<section class="panel wild-panel on ${cls || ""}">${wildCard(ch, s, cur, p.wild.k)}</section>`;
   const forms = (p.forms || []).filter((k) => !ready || MONSTERS[k]);
-  const row = (k) => { const m = MONSTERS[k], ok = wildOk(m, r); return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">FP ${esc(m.cr)} · CA ${wildAC(ch, s, m)} · ${esc(m.sp)}${ok ? "" : " · hors de portée"}</span></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Se transformer</button></div>`; };
+  const row = (k) => { const m = MONSTERS[k], ok = wildOk(m, r); return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">FP ${esc(m.cr)} · CA ${wildAC(ch, s, m)} · ${esc(distTxt(m.sp))}${ok ? "" : " · hors de portée"}</span></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Se transformer</button></div>`; };
   return `<section class="panel wild-panel ${cls || ""}">
     <div class="adv-head"><h3 class="ph">${ICON.paw}Forme sauvage</h3><span class="pill">${left}/${res ? res.max : 0}</span></div>
     <p class="mute small">Action bonus · ${r.house ? `<b class="ws-house-tag">Règle maison</b> créature` : "bête"} de FP ${crTxt(r.cr)} maximum${r.fly ? "" : ", sans vitesse de vol"} · ${r.hours} h · ${r.thp} PV temporaires${r.moon ? " · Cercle de la Lune" : ""}</p>
@@ -105,7 +105,7 @@ function wildRows(ch) {
   if (typeof MONSTERS === "undefined") return srdWait("des bêtes");
   const forms = ch.p.forms || [], q = normQ(S.wsQ);
   const list = wildEligible(ch.b, ch.p).filter(([, x]) => !q || normQ(x.n).includes(q) || (x.en && normQ(x.en).includes(q)));
-  return list.slice(0, 80).map(([k, x]) => { const on = forms.includes(k); return `<button class="mi-row wild-pick ${on ? "on" : ""}" data-a="wsToggle" data-k="${k}" aria-pressed="${on}"><b>${esc(x.n)}</b><span class="mute small">${isBeast(x) ? "" : esc(x.ty) + " · "}FP ${esc(x.cr)} · CA ${x.ac} · ${x.hp} PV · ${esc(x.sp)}</span><span class="mi-plus">${on ? ICON.check : ICON.plus}</span></button>`; }).join("") || '<p class="mute small">Aucune créature ne correspond.</p>';
+  return list.slice(0, 80).map(([k, x]) => { const on = forms.includes(k); return `<button class="mi-row wild-pick ${on ? "on" : ""}" data-a="wsToggle" data-k="${k}" aria-pressed="${on}"><b>${esc(x.n)}</b><span class="mute small">${isBeast(x) ? "" : esc(x.ty) + " · "}FP ${esc(x.cr)} · CA ${x.ac} · ${x.hp} PV · ${esc(distTxt(x.sp))}</span><span class="mi-plus">${on ? ICON.check : ICON.plus}</span></button>`; }).join("") || '<p class="mute small">Aucune créature ne correspond.</p>';
 }
 
 function wildAct(a, d, ch) {
@@ -174,7 +174,7 @@ function wildAttacks(m) {
 function wildAtkRows(ch, m) {
   const { list, multi } = wildAttacks(m);
   const rows = list.map((x) => `<div class="atk wild-atk">
-    <div class="atk-name"><b>${ICON.paw}${esc(x.n)}</b><span class="mute small">${esc(x.reach)}${x.bonus ? " · action bonus" : ""}${x.note ? " · " + esc(x.note.length > 90 ? x.note.slice(0, 88) + "…" : x.note) : ""}</span></div>
+    <div class="atk-name"><b>${ICON.paw}${esc(x.n)}</b><span class="mute small">${esc(distTxt(x.reach))}${x.bonus ? " · action bonus" : ""}${x.note ? " · " + esc(x.note.length > 90 ? x.note.slice(0, 88) + "…" : x.note) : ""}</span></div>
     <button class="rb hit" data-a="r20" data-l="${esc(m.n)} — ${esc(x.n)}" data-m="${x.hit}">${sg(x.hit)}</button>
     ${x.dmg.map((g, i) => `<button class="rb dmg ${i ? "alt" : ""}" data-a="rDmg" data-l="${esc(m.n)} — ${esc(x.n)}${g.ty ? " (" + esc(g.ty) + ")" : ""}" data-e="${esc(g.e)}">${esc(g.e)}<small>${esc(g.ty)}</small></button>`).join("")}
   </div>`).join("");

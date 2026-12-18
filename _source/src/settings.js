@@ -1,6 +1,6 @@
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.16.0";
+const APP_VERSION = "1.17.0";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -81,6 +81,9 @@ function viewSettings() {
         <section class="panel set-sec"><h3 class="ph">Apparence</h3>
           <div class="theme-grid">${themeOpt("dark", "Sombre", "Taverne à la chandelle")}${themeOpt("light", "Clair", "Parchemin de jour")}${themeOpt("system", "Automatique", "Suit votre appareil")}</div>
         </section>
+        <section class="panel set-sec"><h3 class="ph">Distances</h3><p class="mute small">Vitesses, portées et allonges. Une case de quadrillage vaut 1,5 mètre.</p>
+          <div class="chips dist-opts">${[["m", "Mètres"], ["sq", "Cases"], ["both", "Mètres et cases"]].map(([k, n]) => chip(n, Dist.get() === k, "setDist", `data-v="${k}"`)).join("")}</div>
+          <p class="mute small">Exemple : vitesse ${fmtM(9)}, portée ${esc(distTxt(LANG === "en" ? K("80/320 ft.") : K("24/96 m")))}.</p></section>
         <section class="panel set-sec"><h3 class="ph">Langue</h3>
           <div class="chips">${langs.map(([k, n, ok]) => `<button class="chip ${k === LANG ? "on" : ""}" ${ok ? "" : 'aria-disabled="true"'} data-a="${ok ? "setLang" : "langSoon"}" data-v="${k}" aria-pressed="${k === LANG}">${n}${ok ? "" : `<small>${k === "en" ? "app installée" : "bientôt"}</small>`}</button>`).join("")}</div>
           <p class="mute small">L’allemand et l’espagnol sont en préparation.</p>
@@ -120,6 +123,7 @@ function feedbackModal(m) {
 async function settingsAct(a, d) {
   switch (a) {
     case "openSettings": S.view = "account"; S.acc = { mode: "in" }; S.modal = null; window.scrollTo(0, 0); return true;
+    case "setDist": Dist.set(d.v); toast("Distances : " + (d.v === "m" ? "en mètres" : d.v === "sq" ? "en cases" : "en mètres et en cases")); return true;
     case "setTheme": Theme.set(d.v); return true;
     case "langSoon": toast(d.v === "en" ? "L’anglais est disponible dans l’app installée." : "Cette langue arrive bientôt."); return false;
     case "setLang": {

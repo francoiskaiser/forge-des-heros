@@ -77,7 +77,7 @@ function statBlock(k, inGM) {
       <div><span class="lbl">PV</span><b>${m.hp}</b><button class="sb-roll" data-a="rDmg" data-l="${esc(m.n)} — PV" data-e="${esc(m.hd.replace("−", "-"))}">${esc(m.hd)}</button></div>
       <div><span class="lbl">Initiative</span><button class="sb-roll big" data-a="r20" data-l="${esc(m.n)} — initiative" data-m="${mods[1]}">${sg(mods[1])}</button></div>
       <div><span class="lbl">FP</span><b>${esc(m.cr)}</b><small>${m.xp.toLocaleString(LANG === "en" ? "en" : "fr")} PX</small></div></div>
-    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(m.sp)}</p>
+    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(distTxt(m.sp))}</p>
     <div class="ro-abil">${ABK.map((a, i) => `<div><span class="lbl">${ABIL[a].s}</span><button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${ABIL[a].n}" data-m="${mods[i]}">${sg(mods[i])}</button><small>${m.ab[i]} · JS <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — sauvegarde de ${ABIL[a].n}" data-m="${sv[a] != null ? sv[a] : mods[i]}">${sg(sv[a] != null ? sv[a] : mods[i])}</button></small></div>`).join("")}</div>
     <dl class="facts sb-facts">
       ${m.sk ? `<div><dt>Compétences</dt><dd>${m.sk.map(([s, v]) => `${SKILLS[s].n} <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${SKILLS[s].n}" data-m="${v}">${sg(v)}</button>`).join(", ")}</dd></div>` : ""}

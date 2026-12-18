@@ -1064,6 +1064,8 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 .wild-atk .atk-name b svg, .wild-multi svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 5px; color: #7fb069; }
 .wild-atk { border-left: 3px solid rgba(127, 176, 105, .6); padding-left: 10px; }
 .wild-multi { color: #9fcf86; }
+/* 1.17 distances en cases */
+small.sq { display: block; font-size: .62em; font-weight: 600; color: var(--mute); letter-spacing: 0; line-height: 1.2; }
 
 </style>
 </head>
@@ -2308,7 +2310,36 @@ const mod = (s) => Math.floor((s - 10) / 2);
 const sg = (n) => (n >= 0 ? "+" + n : "−" + Math.abs(n));
 const pbOf = (lv) => 2 + Math.floor((lv - 1) / 4);
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const fmtM = (m) => LANG === "en" ? Math.round(m / 0.3) + " ft" : (Number.isInteger(m) ? m : m.toFixed(1).replace(".", ",")) + " m";
+/* Distances : mètres (pieds en anglais), cases de quadrillage (1 case = 1,5 m = 5 ft), ou les deux — réglage par appareil */
+const Dist = {
+  get() { try { return (typeof localStorage !== "undefined" && localStorage.getItem("forge-dist")) || "both"; } catch (e) { return "both"; } },
+  set(v) { try { localStorage.setItem("forge-dist", v); } catch (e) { } },
+};
+const sqWord = (n) => (LANG === "en" ? (n > 1 ? K("squares") : K("square")) : n > 1 ? K("cases") : K("case"));
+const sqFmt = (n) => { const v = Math.round(n * 10) / 10; return (Number.isInteger(v) ? v : String(v).replace(".", LANG === "en" ? "." : ",")) + " " + sqWord(v); };
+const mOnly = (m) => (LANG === "en" ? Math.round(m / 0.3) + " ft" : (Number.isInteger(m) ? m : m.toFixed(1).replace(".", ",")) + " m");
+const fmtM = (m) => { const d = Dist.get(); return d === "m" ? mOnly(m) : d === "sq" ? sqFmt(m / 1.5) : mOnly(m) + " (" + sqFmt(m / 1.5) + ")"; };
+/* pour les tuiles : la valeur principale, et les cases en petit dessous en mode « les deux » */
+const fmtMTile = (m) => (Dist.get() === "both" ? mOnly(m) + '<small class="sq">' + sqFmt(m / 1.5) + "</small>" : fmtM(m));
+/* vitesse d’un bloc de créature (« 12 m, escalade 9 m ») : la première valeur, en tuile */
+function spTile(sp) {
+  const mt = /(\d+(?:[.,]\d+)?)/.exec(sp || "");
+  if (!mt) return esc(sp || "");
+  const v = parseFloat(mt[1].replace(",", "."));
+  return fmtMTile(LANG === "en" ? v * 0.3 : v);
+}
+/* convertit les distances d’un texte (« 12 m, escalade 9 m », « portée 24/96 m », « 30 ft. ») */
+function distTxt(t) {
+  const d = Dist.get();
+  if (d === "m" || !t) return t;
+  const num = (x) => parseFloat(String(x).replace(",", "."));
+  const rx = LANG === "en" ? /(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?\s*(?:ft\.?|feet|foot)(?![\w-])/g : /(\d+(?:,\d+)?)(?:\/(\d+(?:,\d+)?))?\s*m(?![\w²])/g;
+  const unit = LANG === "en" ? 5 : 1.5;
+  return String(t).replace(rx, (all, a, b) => {
+    const sq = b ? sqFmt(num(a) / unit).replace(/ \S+$/, "") + "/" + sqFmt(num(b) / unit) : sqFmt(num(a) / unit);
+    return d === "sq" ? sq : all + " (" + sq + ")";
+  });
+}
 
 const STD_ARRAY = [15, 14, 13, 12, 10, 8];
 const PB_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
@@ -3365,7 +3396,7 @@ function spellRow(id, on, act, disabled, locked, src) {
 }
 function spellDetail(s) {
   const e = s.hb ? esc : (x) => x;
-  return `<dl class="spell-facts"><div><dt>Incantation</dt><dd>${e(s.t)}</dd></div><div><dt>Portée</dt><dd>${e(s.p)}</dd></div><div><dt>Composantes</dt><dd>${e(s.c)}</dd></div><div><dt>Durée</dt><dd>${s.co ? "Concentration, " : ""}${e(s.du)}</dd></div></dl><p>${e(s.d)}</p>${s.up ? `<p class="mute small">Niveau supérieur : ${e(s.up)}</p>` : ""}`;
+  return `<dl class="spell-facts"><div><dt>Incantation</dt><dd>${e(s.t)}</dd></div><div><dt>Portée</dt><dd>${e(distTxt(s.p))}</dd></div><div><dt>Composantes</dt><dd>${e(s.c)}</dd></div><div><dt>Durée</dt><dd>${s.co ? "Concentration, " : ""}${e(s.du)}</dd></div></dl><p>${e(s.d)}</p>${s.up ? `<p class="mute small">Niveau supérieur : ${e(s.up)}</p>` : ""}`;
 }
 
 function stepSpells(b) {
@@ -3473,7 +3504,7 @@ function viewSheet() {
       <div class="stat-tiles">
         <div class="tile ${wm ? "wild" : ""}"><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b><span class="tsub">${wm ? esc(wm.n) : esc(s.acNote)}</span>${s.armorWarn ? '<span class="warn">non maîtrisée</span>' : ""}</div>
         <button class="tile roll" data-a="r20" data-l="Initiative" data-m="${s.init}"><span class="lbl">Initiative</span><b>${sg(s.init)}</b><span class="tsub">${ICON.d20}</span></button>
-        <div class="tile ${wm ? "wild" : ""}"><span class="lbl">Vitesse</span><b>${wm ? esc(wm.sp.split(",")[0]) : fmtM(s.speed)}</b><span class="tsub">${s.darkvision ? "Vision " + fmtM(s.darkvision) : "&nbsp;"}</span></div>
+        <div class="tile ${wm ? "wild" : ""}"><span class="lbl">Vitesse</span><b>${wm ? spTile(wm.sp) : fmtMTile(s.speed)}</b><span class="tsub">${s.darkvision ? "Vision " + fmtM(s.darkvision) : "&nbsp;"}</span></div>
         <div class="tile"><span class="lbl">Maîtrise</span><b>${sg(s.pb)}</b><span class="tsub">Perc. passive ${10 + s.perc}</span></div>
         <button class="tile ${p.insp ? "lit" : ""}" data-a="insp" aria-pressed="${p.insp}"><span class="lbl">Inspiration</span><b>${p.insp ? "★" : "☆"}</b><span class="tsub">héroïque</span></button>
       </div>
@@ -3519,7 +3550,7 @@ function actionParts(ch, s) {
     return xm ? `<button class="rb dmg alt xd" data-a="rDmg" data-l="${esc(a.n)} — ${esc(xm[2] || "dégâts en plus")}" data-e="${esc(xm[1].replace(/\s/g, ""))}">+${esc(xm[1])}<small>${esc(xm[2] || "en plus")}</small></button>` : `<span class="chipline">${esc(a.xd)}</span>`;
   };
   const atk = s.attacks.map((a) => `<div class="atk ${a.bonus || a.xd ? "magic" : ""}">
-    <${a.uid ? `button class="atk-name lnk" data-a="itemEdit" data-u="${a.uid}"` : 'div class="atk-name"'}><b>${esc(a.n)}${a.bonus ? ` <span class="magicb">+${a.bonus}</span>` : ""}</b><span class="mute small">${a.base ? esc(a.base) + " · " : ""}${a.range}${a.props ? " · " + a.props : ""}${a.mastery ? ` · <span class="mast" title="${esc(MASTERY[a.mastery])}">${MASTERY[a.mastery].split(" — ")[0]}</span>` : ""}${a.prof ? "" : " · <span class='bad'>non maîtrisée</span>"}${a.note ? " · " + esc(a.note.length > 70 ? a.note.slice(0, 68) + "…" : a.note) : ""}</span></${a.uid ? "button" : "div"}>
+    <${a.uid ? `button class="atk-name lnk" data-a="itemEdit" data-u="${a.uid}"` : 'div class="atk-name"'}><b>${esc(a.n)}${a.bonus ? ` <span class="magicb">+${a.bonus}</span>` : ""}</b><span class="mute small">${a.base ? esc(a.base) + " · " : ""}${distTxt(a.range)}${a.props ? " · " + a.props : ""}${a.mastery ? ` · <span class="mast" title="${esc(MASTERY[a.mastery])}">${MASTERY[a.mastery].split(" — ")[0]}</span>` : ""}${a.prof ? "" : " · <span class='bad'>non maîtrisée</span>"}${a.note ? " · " + esc(a.note.length > 70 ? a.note.slice(0, 68) + "…" : a.note) : ""}</span></${a.uid ? "button" : "div"}>
     <button class="rb hit" data-a="r20" data-l="${esc(a.n)} — attaque" data-m="${a.hit}" data-crit="${a.crit}">${sg(a.hit)}</button>
     <button class="rb dmg" data-a="rDmg" data-l="${esc(a.n)} — dégâts ${a.ty}" data-e="${a.dmg}${a.rage ? "" : ""}">${esc(a.dmg)}<small>${a.ty}</small></button>
     ${a.alt ? `<button class="rb dmg alt" data-a="rDmg" data-l="${esc(a.n)} à deux mains" data-e="${a.alt}">${esc(a.alt)}<small>2 mains</small></button>` : ""}${xdBtn(a)}
@@ -3528,7 +3559,7 @@ function actionParts(ch, s) {
   const cantHtml = cantrips.map((x) => {
     const dice = x.dmg ? scaleCantrip(x, b.level) : null;
     return `<div class="atk spell">
-      <button class="atk-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}</b><span class="mute small">${esc(x.p)} · tour de magie</span></button>
+      <button class="atk-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}</b><span class="mute small">${esc(distTxt(x.p))} · tour de magie</span></button>
       ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : x.sv ? `<span class="rb dc">DD ${x.dc}<small>${ABIL[x.sv].s}</small></span>` : ""}
       ${dice ? `<button class="rb dmg" data-a="rDmg" data-l="${esc(x.n)} — ${DMG[x.ty]}" data-e="${dice}${x.dmgBonus ? (x.dmgBonus > 0 ? "+" : "") + x.dmgBonus : ""}">${dice}${x.dmgBonus ? sg(x.dmgBonus) : ""}<small>${x.beams ? beams(b.level) + " rayon" + (beams(b.level) > 1 ? "s" : "") : DMG[x.ty]}</small></button>` : ""}
     </div>`;
@@ -4940,7 +4971,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.16.0";
+const APP_VERSION = "1.17.0";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -5021,6 +5052,9 @@ function viewSettings() {
         <section class="panel set-sec"><h3 class="ph">Apparence</h3>
           <div class="theme-grid">${themeOpt("dark", "Sombre", "Taverne à la chandelle")}${themeOpt("light", "Clair", "Parchemin de jour")}${themeOpt("system", "Automatique", "Suit votre appareil")}</div>
         </section>
+        <section class="panel set-sec"><h3 class="ph">Distances</h3><p class="mute small">Vitesses, portées et allonges. Une case de quadrillage vaut 1,5 mètre.</p>
+          <div class="chips dist-opts">${[["m", "Mètres"], ["sq", "Cases"], ["both", "Mètres et cases"]].map(([k, n]) => chip(n, Dist.get() === k, "setDist", `data-v="${k}"`)).join("")}</div>
+          <p class="mute small">Exemple : vitesse ${fmtM(9)}, portée ${esc(distTxt(LANG === "en" ? K("80/320 ft.") : K("24/96 m")))}.</p></section>
         <section class="panel set-sec"><h3 class="ph">Langue</h3>
           <div class="chips">${langs.map(([k, n, ok]) => `<button class="chip ${k === LANG ? "on" : ""}" ${ok ? "" : 'aria-disabled="true"'} data-a="${ok ? "setLang" : "langSoon"}" data-v="${k}" aria-pressed="${k === LANG}">${n}${ok ? "" : `<small>${k === "en" ? "app installée" : "bientôt"}</small>`}</button>`).join("")}</div>
           <p class="mute small">L’allemand et l’espagnol sont en préparation.</p>
@@ -5060,6 +5094,7 @@ function feedbackModal(m) {
 async function settingsAct(a, d) {
   switch (a) {
     case "openSettings": S.view = "account"; S.acc = { mode: "in" }; S.modal = null; window.scrollTo(0, 0); return true;
+    case "setDist": Dist.set(d.v); toast("Distances : " + (d.v === "m" ? "en mètres" : d.v === "sq" ? "en cases" : "en mètres et en cases")); return true;
     case "setTheme": Theme.set(d.v); return true;
     case "langSoon": toast(d.v === "en" ? "L’anglais est disponible dans l’app installée." : "Cette langue arrive bientôt."); return false;
     case "setLang": {
@@ -5959,7 +5994,7 @@ function statBlock(k, inGM) {
       <div><span class="lbl">PV</span><b>${m.hp}</b><button class="sb-roll" data-a="rDmg" data-l="${esc(m.n)} — PV" data-e="${esc(m.hd.replace("−", "-"))}">${esc(m.hd)}</button></div>
       <div><span class="lbl">Initiative</span><button class="sb-roll big" data-a="r20" data-l="${esc(m.n)} — initiative" data-m="${mods[1]}">${sg(mods[1])}</button></div>
       <div><span class="lbl">FP</span><b>${esc(m.cr)}</b><small>${m.xp.toLocaleString(LANG === "en" ? "en" : "fr")} PX</small></div></div>
-    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(m.sp)}</p>
+    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(distTxt(m.sp))}</p>
     <div class="ro-abil">${ABK.map((a, i) => `<div><span class="lbl">${ABIL[a].s}</span><button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${ABIL[a].n}" data-m="${mods[i]}">${sg(mods[i])}</button><small>${m.ab[i]} · JS <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — sauvegarde de ${ABIL[a].n}" data-m="${sv[a] != null ? sv[a] : mods[i]}">${sg(sv[a] != null ? sv[a] : mods[i])}</button></small></div>`).join("")}</div>
     <dl class="facts sb-facts">
       ${m.sk ? `<div><dt>Compétences</dt><dd>${m.sk.map(([s, v]) => `${SKILLS[s].n} <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${SKILLS[s].n}" data-m="${v}">${sg(v)}</button>`).join(", ")}</dd></div>` : ""}
@@ -6119,7 +6154,7 @@ function wildCard(ch, s, m, k) {
     <div class="sb-vit"><div><span class="lbl">CA</span><b>${wildAC(ch, s, m)}</b>${r.moon && wildAC(ch, s, m) > m.ac ? "<small>Lune</small>" : ""}</div>
       <div><span class="lbl">PV temp.</span><b>${ch.p.temp || 0}</b><small>sur ${r.thp}</small></div>
       <div><span class="lbl">Taille</span><b class="sm">${esc(m.sz)}</b></div></div>
-    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(m.sp)}${m.sen ? ` · <span class="lbl">Sens</span> ${esc(m.sen)}` : ""}</p>
+    <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(distTxt(m.sp))}${m.sen ? ` · <span class="lbl">Sens</span> ${esc(distTxt(m.sen))}` : ""}</p>
     <div class="ro-abil wild-abil">${abil}</div>
     ${m.sk ? `<p class="small"><span class="lbl">Compétences de la bête</span> ${m.sk.map(([sk, v]) => `${SKILLS[sk].n} <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${SKILLS[sk].n}" data-m="${v}">${sg(v)}</button>`).join(", ")}</p>` : ""}
     ${sec("Actions", m.act)}${sec("Actions bonus", m.ba)}${sec("Traits", m.tr)}
@@ -6142,7 +6177,7 @@ function wildPanel(ch, s, cls) {
   const cur = p.wild && ready && MONSTERS[p.wild.k];
   if (cur) return `<section class="panel wild-panel on ${cls || ""}">${wildCard(ch, s, cur, p.wild.k)}</section>`;
   const forms = (p.forms || []).filter((k) => !ready || MONSTERS[k]);
-  const row = (k) => { const m = MONSTERS[k], ok = wildOk(m, r); return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">FP ${esc(m.cr)} · CA ${wildAC(ch, s, m)} · ${esc(m.sp)}${ok ? "" : " · hors de portée"}</span></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Se transformer</button></div>`; };
+  const row = (k) => { const m = MONSTERS[k], ok = wildOk(m, r); return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">FP ${esc(m.cr)} · CA ${wildAC(ch, s, m)} · ${esc(distTxt(m.sp))}${ok ? "" : " · hors de portée"}</span></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Se transformer</button></div>`; };
   return `<section class="panel wild-panel ${cls || ""}">
     <div class="adv-head"><h3 class="ph">${ICON.paw}Forme sauvage</h3><span class="pill">${left}/${res ? res.max : 0}</span></div>
     <p class="mute small">Action bonus · ${r.house ? `<b class="ws-house-tag">Règle maison</b> créature` : "bête"} de FP ${crTxt(r.cr)} maximum${r.fly ? "" : ", sans vitesse de vol"} · ${r.hours} h · ${r.thp} PV temporaires${r.moon ? " · Cercle de la Lune" : ""}</p>
@@ -6169,7 +6204,7 @@ function wildRows(ch) {
   if (typeof MONSTERS === "undefined") return srdWait("des bêtes");
   const forms = ch.p.forms || [], q = normQ(S.wsQ);
   const list = wildEligible(ch.b, ch.p).filter(([, x]) => !q || normQ(x.n).includes(q) || (x.en && normQ(x.en).includes(q)));
-  return list.slice(0, 80).map(([k, x]) => { const on = forms.includes(k); return `<button class="mi-row wild-pick ${on ? "on" : ""}" data-a="wsToggle" data-k="${k}" aria-pressed="${on}"><b>${esc(x.n)}</b><span class="mute small">${isBeast(x) ? "" : esc(x.ty) + " · "}FP ${esc(x.cr)} · CA ${x.ac} · ${x.hp} PV · ${esc(x.sp)}</span><span class="mi-plus">${on ? ICON.check : ICON.plus}</span></button>`; }).join("") || '<p class="mute small">Aucune créature ne correspond.</p>';
+  return list.slice(0, 80).map(([k, x]) => { const on = forms.includes(k); return `<button class="mi-row wild-pick ${on ? "on" : ""}" data-a="wsToggle" data-k="${k}" aria-pressed="${on}"><b>${esc(x.n)}</b><span class="mute small">${isBeast(x) ? "" : esc(x.ty) + " · "}FP ${esc(x.cr)} · CA ${x.ac} · ${x.hp} PV · ${esc(distTxt(x.sp))}</span><span class="mi-plus">${on ? ICON.check : ICON.plus}</span></button>`; }).join("") || '<p class="mute small">Aucune créature ne correspond.</p>';
 }
 
 function wildAct(a, d, ch) {
@@ -6238,7 +6273,7 @@ function wildAttacks(m) {
 function wildAtkRows(ch, m) {
   const { list, multi } = wildAttacks(m);
   const rows = list.map((x) => `<div class="atk wild-atk">
-    <div class="atk-name"><b>${ICON.paw}${esc(x.n)}</b><span class="mute small">${esc(x.reach)}${x.bonus ? " · action bonus" : ""}${x.note ? " · " + esc(x.note.length > 90 ? x.note.slice(0, 88) + "…" : x.note) : ""}</span></div>
+    <div class="atk-name"><b>${ICON.paw}${esc(x.n)}</b><span class="mute small">${esc(distTxt(x.reach))}${x.bonus ? " · action bonus" : ""}${x.note ? " · " + esc(x.note.length > 90 ? x.note.slice(0, 88) + "…" : x.note) : ""}</span></div>
     <button class="rb hit" data-a="r20" data-l="${esc(m.n)} — ${esc(x.n)}" data-m="${x.hit}">${sg(x.hit)}</button>
     ${x.dmg.map((g, i) => `<button class="rb dmg ${i ? "alt" : ""}" data-a="rDmg" data-l="${esc(m.n)} — ${esc(x.n)}${g.ty ? " (" + esc(g.ty) + ")" : ""}" data-e="${esc(g.e)}">${esc(g.e)}<small>${esc(g.ty)}</small></button>`).join("")}
   </div>`).join("");
@@ -6282,7 +6317,7 @@ function combatSpellRow(x, b) {
   const dice = x.dmg ? (x.l === 0 ? scaleCantrip(x, b.level) : x.dmg) : null;
   const dmg = dice ? dice + (x.dmgBonus ? (x.dmgBonus > 0 ? "+" : "") + x.dmgBonus : "") : null;
   return `<div class="cb-row spell">
-    <button class="cb-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}${x.co ? '<i class="tagc" title="Concentration">C</i>' : ""}</b><span class="mute small">${x.l ? "Niv. " + x.l : "Tour de magie"} · ${esc(x.p)} · <u>détails</u></span></button>
+    <button class="cb-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}${x.co ? '<i class="tagc" title="Concentration">C</i>' : ""}</b><span class="mute small">${x.l ? "Niv. " + x.l : "Tour de magie"} · ${esc(distTxt(x.p))} · <u>détails</u></span></button>
     <div class="cb-acts">
       ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : ""}
       ${x.sv ? `<span class="rb dc">DD ${x.dc}<small>${ABIL[x.sv].s}</small></span>` : ""}
@@ -6333,7 +6368,7 @@ function viewCombat() {
         <div class="cb-hp"><button class="hp-num" data-a="hpModal"><b>${p.hp}</b><span>/ ${s.hpMax}</span></button>${p.temp ? `<span class="temp">+${p.temp} temp.</span>` : ""}</div>
         <div class="hp-bar"><i style="width:${hpPct}%"></i></div>
         <div class="cb-hpq"><button class="mini dmg" data-a="hpQuick" data-v="-1">−1</button><button class="btn small dmgb" data-a="hpModal">Dégâts / soins</button><button class="mini heal" data-a="hpQuick" data-v="1">+1</button></div>
-        <div class="cb-stats"><div><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b></div><div><span class="lbl">Vitesse</span><b>${wm ? esc(wm.sp.split(",")[0]) : fmtM(s.speed)}</b></div><div><span class="lbl">Init.</span><b>${sg(s.init)}</b></div><div><span class="lbl">Perc. passive</span><b>${10 + s.perc}</b></div></div>
+        <div class="cb-stats"><div><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b></div><div><span class="lbl">Vitesse</span><b>${wm ? spTile(wm.sp) : fmtMTile(s.speed)}</b></div><div><span class="lbl">Init.</span><b>${sg(s.init)}</b></div><div><span class="lbl">Perc. passive</span><b>${10 + s.perc}</b></div></div>
       </section>
       ${p.hp <= 0 ? deathSaves(p) : ""}
       <section class="panel cb-turn o3"><h3 class="ph">Votre tour</h3>

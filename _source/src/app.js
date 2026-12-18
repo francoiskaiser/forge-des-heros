@@ -434,7 +434,7 @@ function spellRow(id, on, act, disabled, locked, src) {
 }
 function spellDetail(s) {
   const e = s.hb ? esc : (x) => x;
-  return `<dl class="spell-facts"><div><dt>Incantation</dt><dd>${e(s.t)}</dd></div><div><dt>Portée</dt><dd>${e(s.p)}</dd></div><div><dt>Composantes</dt><dd>${e(s.c)}</dd></div><div><dt>Durée</dt><dd>${s.co ? "Concentration, " : ""}${e(s.du)}</dd></div></dl><p>${e(s.d)}</p>${s.up ? `<p class="mute small">Niveau supérieur : ${e(s.up)}</p>` : ""}`;
+  return `<dl class="spell-facts"><div><dt>Incantation</dt><dd>${e(s.t)}</dd></div><div><dt>Portée</dt><dd>${e(distTxt(s.p))}</dd></div><div><dt>Composantes</dt><dd>${e(s.c)}</dd></div><div><dt>Durée</dt><dd>${s.co ? "Concentration, " : ""}${e(s.du)}</dd></div></dl><p>${e(s.d)}</p>${s.up ? `<p class="mute small">Niveau supérieur : ${e(s.up)}</p>` : ""}`;
 }
 
 function stepSpells(b) {
@@ -542,7 +542,7 @@ function viewSheet() {
       <div class="stat-tiles">
         <div class="tile ${wm ? "wild" : ""}"><span class="lbl">CA</span><b>${wm ? wildAC(ch, s, wm) : s.ac}</b><span class="tsub">${wm ? esc(wm.n) : esc(s.acNote)}</span>${s.armorWarn ? '<span class="warn">non maîtrisée</span>' : ""}</div>
         <button class="tile roll" data-a="r20" data-l="Initiative" data-m="${s.init}"><span class="lbl">Initiative</span><b>${sg(s.init)}</b><span class="tsub">${ICON.d20}</span></button>
-        <div class="tile ${wm ? "wild" : ""}"><span class="lbl">Vitesse</span><b>${wm ? esc(wm.sp.split(",")[0]) : fmtM(s.speed)}</b><span class="tsub">${s.darkvision ? "Vision " + fmtM(s.darkvision) : "&nbsp;"}</span></div>
+        <div class="tile ${wm ? "wild" : ""}"><span class="lbl">Vitesse</span><b>${wm ? spTile(wm.sp) : fmtMTile(s.speed)}</b><span class="tsub">${s.darkvision ? "Vision " + fmtM(s.darkvision) : "&nbsp;"}</span></div>
         <div class="tile"><span class="lbl">Maîtrise</span><b>${sg(s.pb)}</b><span class="tsub">Perc. passive ${10 + s.perc}</span></div>
         <button class="tile ${p.insp ? "lit" : ""}" data-a="insp" aria-pressed="${p.insp}"><span class="lbl">Inspiration</span><b>${p.insp ? "★" : "☆"}</b><span class="tsub">héroïque</span></button>
       </div>
@@ -588,7 +588,7 @@ function actionParts(ch, s) {
     return xm ? `<button class="rb dmg alt xd" data-a="rDmg" data-l="${esc(a.n)} — ${esc(xm[2] || "dégâts en plus")}" data-e="${esc(xm[1].replace(/\s/g, ""))}">+${esc(xm[1])}<small>${esc(xm[2] || "en plus")}</small></button>` : `<span class="chipline">${esc(a.xd)}</span>`;
   };
   const atk = s.attacks.map((a) => `<div class="atk ${a.bonus || a.xd ? "magic" : ""}">
-    <${a.uid ? `button class="atk-name lnk" data-a="itemEdit" data-u="${a.uid}"` : 'div class="atk-name"'}><b>${esc(a.n)}${a.bonus ? ` <span class="magicb">+${a.bonus}</span>` : ""}</b><span class="mute small">${a.base ? esc(a.base) + " · " : ""}${a.range}${a.props ? " · " + a.props : ""}${a.mastery ? ` · <span class="mast" title="${esc(MASTERY[a.mastery])}">${MASTERY[a.mastery].split(" — ")[0]}</span>` : ""}${a.prof ? "" : " · <span class='bad'>non maîtrisée</span>"}${a.note ? " · " + esc(a.note.length > 70 ? a.note.slice(0, 68) + "…" : a.note) : ""}</span></${a.uid ? "button" : "div"}>
+    <${a.uid ? `button class="atk-name lnk" data-a="itemEdit" data-u="${a.uid}"` : 'div class="atk-name"'}><b>${esc(a.n)}${a.bonus ? ` <span class="magicb">+${a.bonus}</span>` : ""}</b><span class="mute small">${a.base ? esc(a.base) + " · " : ""}${distTxt(a.range)}${a.props ? " · " + a.props : ""}${a.mastery ? ` · <span class="mast" title="${esc(MASTERY[a.mastery])}">${MASTERY[a.mastery].split(" — ")[0]}</span>` : ""}${a.prof ? "" : " · <span class='bad'>non maîtrisée</span>"}${a.note ? " · " + esc(a.note.length > 70 ? a.note.slice(0, 68) + "…" : a.note) : ""}</span></${a.uid ? "button" : "div"}>
     <button class="rb hit" data-a="r20" data-l="${esc(a.n)} — attaque" data-m="${a.hit}" data-crit="${a.crit}">${sg(a.hit)}</button>
     <button class="rb dmg" data-a="rDmg" data-l="${esc(a.n)} — dégâts ${a.ty}" data-e="${a.dmg}${a.rage ? "" : ""}">${esc(a.dmg)}<small>${a.ty}</small></button>
     ${a.alt ? `<button class="rb dmg alt" data-a="rDmg" data-l="${esc(a.n)} à deux mains" data-e="${a.alt}">${esc(a.alt)}<small>2 mains</small></button>` : ""}${xdBtn(a)}
@@ -597,7 +597,7 @@ function actionParts(ch, s) {
   const cantHtml = cantrips.map((x) => {
     const dice = x.dmg ? scaleCantrip(x, b.level) : null;
     return `<div class="atk spell">
-      <button class="atk-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}</b><span class="mute small">${esc(x.p)} · tour de magie</span></button>
+      <button class="atk-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}</b><span class="mute small">${esc(distTxt(x.p))} · tour de magie</span></button>
       ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : x.sv ? `<span class="rb dc">DD ${x.dc}<small>${ABIL[x.sv].s}</small></span>` : ""}
       ${dice ? `<button class="rb dmg" data-a="rDmg" data-l="${esc(x.n)} — ${DMG[x.ty]}" data-e="${dice}${x.dmgBonus ? (x.dmgBonus > 0 ? "+" : "") + x.dmgBonus : ""}">${dice}${x.dmgBonus ? sg(x.dmgBonus) : ""}<small>${x.beams ? beams(b.level) + " rayon" + (beams(b.level) > 1 ? "s" : "") : DMG[x.ty]}</small></button>` : ""}
     </div>`;
