@@ -57,7 +57,7 @@ function viewCombat() {
   const myTurn = ord && ord.list[ord.turn] && ord.list[ord.turn].ref === me;
   const parts = actionParts(ch, s);
   const wm = p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[p.wild.k] : null;
-  const spells = s.spells.filter((x) => !x.ri || x.l === 0);
+  const spells = parts.noSpells ? [] : s.spells.filter((x) => !x.ri || x.l === 0);
   const castT = (x) => String(x.t || "");
   const spA = spells.filter((x) => /action/i.test(castT(x)) && !RX_BONUS.test(castT(x)) && !RX_REACT.test(castT(x)) && !(x.l === 0 && (x.atk || x.sv || x.dmg)));
   const spB = spells.filter((x) => RX_BONUS.test(castT(x)) || /après avoir touché|after hitting/i.test(castT(x)));
@@ -100,7 +100,7 @@ function viewCombat() {
     </div>
     <div class="cb-right o5">
       ${typeof wildPanel === "function" ? wildPanel(ch, s, "cb-wild") : ""}
-      <section class="panel cb-sec ${t.a ? "spent" : ""}"><div class="cb-head"><span class="cb-badge a">${ICON.sword}</span><h3 class="ph">Action</h3><span class="mute small">Attaques par action : ${s.apa}</span></div>
+      <section class="panel cb-sec ${t.a ? "spent" : ""}"><div class="cb-head"><span class="cb-badge a">${ICON.sword}</span><h3 class="ph">Action</h3>${parts.wild ? "" : `<span class="mute small">Attaques par action : ${s.apa}</span>`}</div>
         ${parts.atk}${parts.cantHtml}
         ${spA.length ? `<p class="lvl-sep">Sorts (1 action)</p>${spA.map((x) => combatSpellRow(x, b)).join("")}` : ""}
         ${parts.extras.length ? `<div class="extras">${parts.extras.join("")}</div>` : ""}

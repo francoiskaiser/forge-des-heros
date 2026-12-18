@@ -1061,6 +1061,9 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 /* 1.15.2 détail des sorts en combat */
 .cb-name.lnk, .atk-name.lnk { text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .cb-name.lnk u { text-decoration: underline dotted; text-underline-offset: 3px; }
+.wild-atk .atk-name b svg, .wild-multi svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 5px; color: #7fb069; }
+.wild-atk { border-left: 3px solid rgba(127, 176, 105, .6); padding-left: 10px; }
+.wild-multi { color: #9fcf86; }
 
 </style>
 </head>
@@ -3546,6 +3549,12 @@ function actionParts(ch, s) {
   if (b.cls === "rodeur" || s.spells.some((x) => x.id === "marquechasseur")) { const hm = b.cls === "rodeur" && b.level >= 20 ? "1d10" : "1d6"; extras.push(`<button class="rb dmg wide" data-a="rDmg" data-l="Marque du chasseur" data-e="${hm}">Hunter’s Mark +${hm}</button>`); }
   if (b.cls === "rodeur" && srdSub(b) && b.opts.prey === "colosse" && b.level >= 3) extras.push(`<button class="rb dmg wide" data-a="rDmg" data-l="Tueur de colosses" data-e="1d8">Colossus Slayer +1d8</button>`);
   if (b.cls === "barbare" && b.level >= 3 && srdSub(b)) extras.push(`<button class="rb dmg wide" data-a="rDmg" data-l="Frénésie" data-e="${s.rageDmg}d6">Frenzy ${s.rageDmg}d6</button>`);
+  // sous forme sauvage : les attaques de la bête remplacent celles du personnage, et pas de sorts (avant le niveau 18)
+  const wm = ch.p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[ch.p.wild.k] : null;
+  if (wm && typeof wildAtkRows === "function") {
+    const wr = wildRules(b, ch.p);
+    return { atk: `<p class="lvl-sep">Attacks of ${esc(wm.n)}</p>` + wildAtkRows(ch, wm), cantHtml: wr && wr.spells ? cantHtml : "", extras, wild: wm, noSpells: !(wr && wr.spells) };
+  }
   return { atk, cantHtml, extras };
 }
 
@@ -4931,7 +4940,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.15.2";
+const APP_VERSION = "1.16.0";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -6208,6 +6217,34 @@ document.addEventListener("change", (e) => {
   saveSoon(ch); render();
 });
 
+/* Attaques de la bête, lues dans son bloc : « Jet d’attaque au corps à corps : +7, allonge 1,5 m. Touché : 14 (2d8 + 5) dégâts tranchants. » */
+function wildAttacks(m) {
+  const out = [];
+  (m.act || []).concat(m.ba || []).forEach(([n, d]) => {
+    const a = /(?:Jet d[’']attaque|Attack Roll)[^:]*:\s*([+−-]\s*\d+)(?:\s*\([^)]*\))?\s*,\s*(.+?)\.?\s*(?:Touché|Hit)\s*:\s*(.*)$/i.exec(d || "");
+    if (!a) return;
+    const hit = +a[1].replace(/\s/g, "").replace("−", "-");
+    const dmg = [];
+    const rx = /(?:\d+\s*\((\d+d\d+(?:\s*[+−–-]\s*\d+)?)\)|\b(\d+))\s*(?:dégâts?\s+(?:de\s+|d[’'])?([A-Za-zÀ-ÿ]+)|([A-Za-z]+)\s+damage)/gi;
+    let mm;
+    while ((mm = rx.exec(a[3]))) dmg.push({ e: (mm[1] || mm[2]).replace(/\s/g, "").replace(/[−–]/, "-"), ty: (mm[3] || mm[4] || "").toLowerCase() });
+    const firstEnd = a[3].search(/\.\s/);
+    const note = firstEnd > 0 ? a[3].slice(firstEnd + 1).trim() : "";
+    out.push({ n: n.replace(/\s*\(.*\)$/, ""), hit, reach: a[2].trim(), dmg, note, bonus: (m.ba || []).some((x) => x[0] === n) });
+  });
+  const multi = (m.act || []).find(([n]) => /^(Attaques multiples|Multiattack)/i.test(n));
+  return { list: out, multi: multi ? multi[1] : "" };
+}
+function wildAtkRows(ch, m) {
+  const { list, multi } = wildAttacks(m);
+  const rows = list.map((x) => `<div class="atk wild-atk">
+    <div class="atk-name"><b>${ICON.paw}${esc(x.n)}</b><span class="mute small">${esc(x.reach)}${x.bonus ? " · bonus action" : ""}${x.note ? " · " + esc(x.note.length > 90 ? x.note.slice(0, 88) + "…" : x.note) : ""}</span></div>
+    <button class="rb hit" data-a="r20" data-l="${esc(m.n)} — ${esc(x.n)}" data-m="${x.hit}">${sg(x.hit)}</button>
+    ${x.dmg.map((g, i) => `<button class="rb dmg ${i ? "alt" : ""}" data-a="rDmg" data-l="${esc(m.n)} — ${esc(x.n)}${g.ty ? " (" + esc(g.ty) + ")" : ""}" data-e="${esc(g.e)}">${esc(g.e)}<small>${esc(g.ty)}</small></button>`).join("")}
+  </div>`).join("");
+  return (multi ? `<p class="chipline wild-multi">${ICON.paw}${esc(multi)}</p>` : "") + rows;
+}
+
 /* Forge des Héros — mode combat.
    Joueur : tout ce que le personnage peut faire pendant son tour, classé par action, action bonus et réaction.
    MJ : suivi plein écran de l’ordre de combat (tour en cours, PV, états, actions des monstres). */
@@ -6267,7 +6304,7 @@ function viewCombat() {
   const myTurn = ord && ord.list[ord.turn] && ord.list[ord.turn].ref === me;
   const parts = actionParts(ch, s);
   const wm = p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[p.wild.k] : null;
-  const spells = s.spells.filter((x) => !x.ri || x.l === 0);
+  const spells = parts.noSpells ? [] : s.spells.filter((x) => !x.ri || x.l === 0);
   const castT = (x) => String(x.t || "");
   const spA = spells.filter((x) => /action/i.test(castT(x)) && !RX_BONUS.test(castT(x)) && !RX_REACT.test(castT(x)) && !(x.l === 0 && (x.atk || x.sv || x.dmg)));
   const spB = spells.filter((x) => RX_BONUS.test(castT(x)) || /après avoir touché|after hitting/i.test(castT(x)));
@@ -6310,7 +6347,7 @@ function viewCombat() {
     </div>
     <div class="cb-right o5">
       ${typeof wildPanel === "function" ? wildPanel(ch, s, "cb-wild") : ""}
-      <section class="panel cb-sec ${t.a ? "spent" : ""}"><div class="cb-head"><span class="cb-badge a">${ICON.sword}</span><h3 class="ph">Action</h3><span class="mute small">Attacks per action: ${s.apa}</span></div>
+      <section class="panel cb-sec ${t.a ? "spent" : ""}"><div class="cb-head"><span class="cb-badge a">${ICON.sword}</span><h3 class="ph">Action</h3>${parts.wild ? "" : `<span class="mute small">Attacks per action: ${s.apa}</span>`}</div>
         ${parts.atk}${parts.cantHtml}
         ${spA.length ? `<p class="lvl-sep">Spells (1 action)</p>${spA.map((x) => combatSpellRow(x, b)).join("")}` : ""}
         ${parts.extras.length ? `<div class="extras">${parts.extras.join("")}</div>` : ""}

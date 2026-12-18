@@ -152,3 +152,31 @@ document.addEventListener("change", (e) => {
   else p.wsHouse.cr = +e.target.value;
   saveSoon(ch); render();
 });
+
+/* Attaques de la bête, lues dans son bloc : « Jet d’attaque au corps à corps : +7, allonge 1,5 m. Touché : 14 (2d8 + 5) dégâts tranchants. » */
+function wildAttacks(m) {
+  const out = [];
+  (m.act || []).concat(m.ba || []).forEach(([n, d]) => {
+    const a = /(?:Jet d[’']attaque|Attack Roll)[^:]*:\s*([+−-]\s*\d+)(?:\s*\([^)]*\))?\s*,\s*(.+?)\.?\s*(?:Touché|Hit)\s*:\s*(.*)$/i.exec(d || "");
+    if (!a) return;
+    const hit = +a[1].replace(/\s/g, "").replace("−", "-");
+    const dmg = [];
+    const rx = /(?:\d+\s*\((\d+d\d+(?:\s*[+−–-]\s*\d+)?)\)|\b(\d+))\s*(?:dégâts?\s+(?:de\s+|d[’'])?([A-Za-zÀ-ÿ]+)|([A-Za-z]+)\s+damage)/gi;
+    let mm;
+    while ((mm = rx.exec(a[3]))) dmg.push({ e: (mm[1] || mm[2]).replace(/\s/g, "").replace(/[−–]/, "-"), ty: (mm[3] || mm[4] || "").toLowerCase() });
+    const firstEnd = a[3].search(/\.\s/);
+    const note = firstEnd > 0 ? a[3].slice(firstEnd + 1).trim() : "";
+    out.push({ n: n.replace(/\s*\(.*\)$/, ""), hit, reach: a[2].trim(), dmg, note, bonus: (m.ba || []).some((x) => x[0] === n) });
+  });
+  const multi = (m.act || []).find(([n]) => /^(Attaques multiples|Multiattack)/i.test(n));
+  return { list: out, multi: multi ? multi[1] : "" };
+}
+function wildAtkRows(ch, m) {
+  const { list, multi } = wildAttacks(m);
+  const rows = list.map((x) => `<div class="atk wild-atk">
+    <div class="atk-name"><b>${ICON.paw}${esc(x.n)}</b><span class="mute small">${esc(x.reach)}${x.bonus ? " · action bonus" : ""}${x.note ? " · " + esc(x.note.length > 90 ? x.note.slice(0, 88) + "…" : x.note) : ""}</span></div>
+    <button class="rb hit" data-a="r20" data-l="${esc(m.n)} — ${esc(x.n)}" data-m="${x.hit}">${sg(x.hit)}</button>
+    ${x.dmg.map((g, i) => `<button class="rb dmg ${i ? "alt" : ""}" data-a="rDmg" data-l="${esc(m.n)} — ${esc(x.n)}${g.ty ? " (" + esc(g.ty) + ")" : ""}" data-e="${esc(g.e)}">${esc(g.e)}<small>${esc(g.ty)}</small></button>`).join("")}
+  </div>`).join("");
+  return (multi ? `<p class="chipline wild-multi">${ICON.paw}${esc(multi)}</p>` : "") + rows;
+}

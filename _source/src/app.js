@@ -618,6 +618,12 @@ function actionParts(ch, s) {
   if (b.cls === "rodeur" || s.spells.some((x) => x.id === "marquechasseur")) { const hm = b.cls === "rodeur" && b.level >= 20 ? "1d10" : "1d6"; extras.push(`<button class="rb dmg wide" data-a="rDmg" data-l="Marque du chasseur" data-e="${hm}">Marque du chasseur +${hm}</button>`); }
   if (b.cls === "rodeur" && srdSub(b) && b.opts.prey === "colosse" && b.level >= 3) extras.push(`<button class="rb dmg wide" data-a="rDmg" data-l="Tueur de colosses" data-e="1d8">Tueur de colosses +1d8</button>`);
   if (b.cls === "barbare" && b.level >= 3 && srdSub(b)) extras.push(`<button class="rb dmg wide" data-a="rDmg" data-l="Frénésie" data-e="${s.rageDmg}d6">Frénésie ${s.rageDmg}d6</button>`);
+  // sous forme sauvage : les attaques de la bête remplacent celles du personnage, et pas de sorts (avant le niveau 18)
+  const wm = ch.p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[ch.p.wild.k] : null;
+  if (wm && typeof wildAtkRows === "function") {
+    const wr = wildRules(b, ch.p);
+    return { atk: `<p class="lvl-sep">Attaques de ${esc(wm.n)}</p>` + wildAtkRows(ch, wm), cantHtml: wr && wr.spells ? cantHtml : "", extras, wild: wm, noSpells: !(wr && wr.spells) };
+  }
   return { atk, cantHtml, extras };
 }
 

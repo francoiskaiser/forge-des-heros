@@ -1041,3 +1041,6 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 /* 1.15.2 détail des sorts en combat */
 .cb-name.lnk, .atk-name.lnk { text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .cb-name.lnk u { text-decoration: underline dotted; text-underline-offset: 3px; }
+.wild-atk .atk-name b svg, .wild-multi svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 5px; color: #7fb069; }
+.wild-atk { border-left: 3px solid rgba(127, 176, 105, .6); padding-left: 10px; }
+.wild-multi { color: #9fcf86; }
