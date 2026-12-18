@@ -32,5 +32,18 @@
 "sans vitesse de vol": "no Fly Speed",
 "sans vol": "no flying",
 "s’absorbent en premier.": "are lost first.",
-"À 0 PV, vous reprenez votre forme normale.": "At 0 HP, you return to your normal form."
+"À 0 PV, vous reprenez votre forme normale.": "At 0 HP, you return to your normal form.",
+"Autoriser toutes les créatures du bestiaire (ours-hibou…), pas seulement les bêtes. À activer seulement avec l’accord du MJ.": "Allow every creature in the bestiary (owlbear…), not just Beasts. Only turn on with your GM's agreement.",
+"FP maximum fixé par le MJ": "Maximum CR set by the GM",
+"Règle maison": "House rule",
+"Règle maison activée : toutes les créatures sont proposées.": "House rule on: every creature is offered.",
+"Règle maison du MJ": "GM house rule",
+"Règle normale : seulement les bêtes.": "Normal rule: Beasts only.",
+"bête": "Beast",
+"créature": "creature",
+"de FP": "of CR",
+"de bête": "Beast",
+"de créature": "creature",
+"règle normale": "normal rule",
+"Aucune créature ne correspond.": "No creature matches."
 }

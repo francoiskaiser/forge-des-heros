@@ -2,6 +2,9 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.15.1 — 18 décembre 2026
+- Forme sauvage : option **« Règle maison du MJ »** dans « Mes formes connues ». Activée, elle propose toutes les créatures du bestiaire (ours-hibou…), pas seulement les bêtes, jusqu'au FP maximum fixé par le MJ. Désactivée, les formes hors règle restent dans la liste mais ne sont plus utilisables.
+
 ## 1.15.0 — 18 novembre 2026
 - **Forme sauvage du druide** (onglet Actions et mode Combat) : choisissez vos formes connues parmi les bêtes du SRD autorisées à votre niveau (4, 6 puis 8 formes ; FP 1/4, 1/2 puis 1 ; vol à partir du niveau 8), puis « Se transformer » : une utilisation est dépensée et les PV temporaires sont ajoutés.
 - Sous forme sauvage : la fiche affiche la bête (CA, vitesse, Force, Dextérité et Constitution de la bête, sauvegardes avec le meilleur bonus) avec ses attaques à lancer d'un toucher, et un rappel des règles. « Reprendre ma forme » pour revenir ; retour automatique à 0 PV et au repos long.

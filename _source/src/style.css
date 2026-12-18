@@ -1029,3 +1029,12 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 .wild-head .btn { grid-column: 1 / -1; justify-self: start; }
 .wild-head .eyebrow { display: block; }
 @media (min-width: 700px) { .wild-head { grid-template-columns: auto minmax(0, 1fr) auto; } .wild-head .btn { grid-column: auto; } }
+/* 1.15.1 règle maison forme sauvage */
+.ws-house { margin: 10px 0 12px; padding: 10px 12px; border: 1px dashed var(--line2); border-radius: 12px; }
+.ws-house.on { border-color: var(--ember); background: rgba(214, 140, 69, .07); }
+.ws-house-sw { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; cursor: pointer; }
+.ws-house-sw input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--ember); }
+.ws-house-sw span { display: grid; gap: 2px; }
+.ws-house-sw small { color: var(--mute); }
+.ws-house .field { margin: 10px 0 0; }
+.ws-house-tag { color: var(--ember2); }
