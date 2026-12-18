@@ -45,5 +45,9 @@
 "de bête": "Beast",
 "de créature": "creature",
 "règle normale": "normal rule",
-"Aucune créature ne correspond.": "No creature matches."
+"Aucune créature ne correspond.": "No creature matches.",
+"Sort de niveau": "Level",
+"Sort introuvable.": "Spell not found.",
+"ce sort": "this spell",
+"détails": "details"
 }

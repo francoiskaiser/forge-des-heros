@@ -1038,3 +1038,6 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 .ws-house-sw small { color: var(--mute); }
 .ws-house .field { margin: 10px 0 0; }
 .ws-house-tag { color: var(--ember2); }
+/* 1.15.2 détail des sorts en combat */
+.cb-name.lnk, .atk-name.lnk { text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.cb-name.lnk u { text-decoration: underline dotted; text-underline-offset: 3px; }

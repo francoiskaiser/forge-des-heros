@@ -35,7 +35,7 @@ function combatSpellRow(x, b) {
   const dice = x.dmg ? (x.l === 0 ? scaleCantrip(x, b.level) : x.dmg) : null;
   const dmg = dice ? dice + (x.dmgBonus ? (x.dmgBonus > 0 ? "+" : "") + x.dmgBonus : "") : null;
   return `<div class="cb-row spell">
-    <div class="cb-name"><b>${esc(x.n)}${x.co ? '<i class="tagc" title="Concentration">C</i>' : ""}</b><span class="mute small">${x.l ? "Niv. " + x.l : "Tour de magie"} · ${esc(x.p)}</span></div>
+    <button class="cb-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}${x.co ? '<i class="tagc" title="Concentration">C</i>' : ""}</b><span class="mute small">${x.l ? "Niv. " + x.l : "Tour de magie"} · ${esc(x.p)} · <u>détails</u></span></button>
     <div class="cb-acts">
       ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : ""}
       ${x.sv ? `<span class="rb dc">DD ${x.dc}<small>${ABIL[x.sv].s}</small></span>` : ""}

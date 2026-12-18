@@ -2,6 +2,10 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.15.2 — 18 décembre 2026
+- Mode combat et onglet Actions : toucher le nom d'un sort (y compris les tours de magie comme Main de mage) ouvre sa description complète, avec le bouton Lancer pour les sorts à emplacement.
+- Correction : les sorts sans attaque (Main de mage, Lumière, Bouclier…) n'affichent plus de bouton d'attaque, et les tours de magie utilitaires apparaissent bien dans « Sorts (1 action) ».
+
 ## 1.15.1 — 18 décembre 2026
 - Forme sauvage : option **« Règle maison du MJ »** dans « Mes formes connues ». Activée, elle propose toutes les créatures du bestiaire (ours-hibou…), pas seulement les bêtes, jusqu'au FP maximum fixé par le MJ. Désactivée, les formes hors règle restent dans la liste mais ne sont plus utilisables.
 

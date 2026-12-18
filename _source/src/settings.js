@@ -1,6 +1,6 @@
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.15.1";
+const APP_VERSION = "1.15.2";
 
 /* ---------- Thème ---------- */
 const Theme = {

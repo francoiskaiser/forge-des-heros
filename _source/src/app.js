@@ -597,8 +597,8 @@ function actionParts(ch, s) {
   const cantHtml = cantrips.map((x) => {
     const dice = x.dmg ? scaleCantrip(x, b.level) : null;
     return `<div class="atk spell">
-      <div class="atk-name"><b>${esc(x.n)}</b><span class="mute small">${esc(x.p)} · tour de magie</span></div>
-      ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : `<span class="rb dc">DD ${x.dc}<small>${ABIL[x.sv].s}</small></span>`}
+      <button class="atk-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}</b><span class="mute small">${esc(x.p)} · tour de magie</span></button>
+      ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : x.sv ? `<span class="rb dc">DD ${x.dc}<small>${ABIL[x.sv].s}</small></span>` : ""}
       ${dice ? `<button class="rb dmg" data-a="rDmg" data-l="${esc(x.n)} — ${DMG[x.ty]}" data-e="${dice}${x.dmgBonus ? (x.dmgBonus > 0 ? "+" : "") + x.dmgBonus : ""}">${dice}${x.dmgBonus ? sg(x.dmgBonus) : ""}<small>${x.beams ? beams(b.level) + " rayon" + (beams(b.level) > 1 ? "s" : "") : DMG[x.ty]}</small></button>` : ""}
     </div>`;
   }).join("");
@@ -690,7 +690,7 @@ function tabSpells(ch, s) {
         ${heal ? `<button class="rb heal" data-a="rHeal" data-l="${esc(x.n)}" data-e="${heal}">${heal}</button>` : ""}
         ${x.l > 0 ? `<button class="rb cast" data-a="castOpen" data-v="${x.id}">${T_CAST}</button>` : ""}
       </div>
-      ${open ? `<div class="sr-body">${spellDetail(x)}<p class="mute small">Source : ${esc(x.src)} · ${ABIL[x.ab].n} · DD ${x.dc} · attaque ${sg(x.atk)}${x.dmgWhy && x.dmgWhy.length ? " · bonus de dégâts : " + x.dmgWhy.join(", ") : ""}</p></div>` : ""}
+      ${open ? `<div class="sr-body">${spellDetail(x)}<p class="mute small">Source : ${esc(x.src)} · ${ABIL[x.ab].n} · DD ${x.dc} · attaque ${sg(x.atkB)}${x.dmgWhy && x.dmgWhy.length ? " · bonus de dégâts : " + x.dmgWhy.join(", ") : ""}</p></div>` : ""}
     </div>`;
   }).join("")).join("");
   return `<section class="panel">
@@ -869,6 +869,11 @@ function viewModal() {
     if (entry && entry.free) { const r = s.resources.find((x) => x.k === entry.free); if (r) { const left = r.max - (ch.p.res[r.k] || 0); opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="free" data-k="${r.k}" ${left > 0 ? "" : "disabled"}>Gratuit <small>(${left}/${r.max} par repos)</small></button>`); } }
     if (sp.ri) opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="ritual">En rituel (+10 minutes, sans emplacement)</button>`);
     inner = `<h3>${T_CAST} ${esc(sp.n)}</h3>${spellDetail(sp)}<div class="cast-opts">${opts.join("") || '<p class="mute">Aucun emplacement disponible pour ce sort.</p>'}</div>`;
+  } else if (m.k === "spInfo") {
+    const sp = compute(ch.b, ch.p).spells.find((x) => x.id === m.v);
+    inner = sp ? `<h3>${esc(sp.n)}</h3><p class="mute small">${sp.l ? "Sort de niveau " + sp.l : "Tour de magie"}${sp.e ? " · " + (SC[sp.e] || sp.e) : ""} · ${esc(sp.src || "")}</p>${spellDetail(sp)}
+      ${sp.atk || sp.sv ? `<p class="mute small">${sp.atk ? "Attaque " + sg(sp.atk) : ""}${sp.atk && sp.sv ? " · " : ""}${sp.sv ? "DD " + sp.dc + " (" + ABIL[sp.sv].n + ")" : ""}</p>` : ""}
+      ${sp.l > 0 ? `<div class="row-btns"><button class="btn primary" data-a="castOpen" data-v="${sp.id}">${T_CAST} ce sort</button></div>` : ""}` : `<p class="mute">Sort introuvable.</p>`;
   } else if (m.k === "wsForms") {
     inner = wildModal(ch, m);
   } else if (m.k === "item") {
@@ -1069,6 +1074,7 @@ async function act(a, d, el) {
     case "pickCant": if (el.getAttribute("aria-disabled") === "true") return; toggleIn(b.cant, d.v, cantripCount(b)); break;
     case "pickPrep": if (el.getAttribute("aria-disabled") === "true") return; toggleIn(b.prep, d.v, prepCount(b)); break;
     case "spellLvl": S.spellLvl = d.v; break;
+    case "spInfo": S.modal = { k: "spInfo", v: d.v }; break;
     case "toggleSpell": S.openSpell = S.openSpell === d.v ? null : d.v; break;
     case "gearCls": b.gear.cls = d.v; break;
     case "gearBg": b.gear.bg = d.v; break;

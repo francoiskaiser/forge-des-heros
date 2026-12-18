@@ -1058,6 +1058,9 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 .ws-house-sw small { color: var(--mute); }
 .ws-house .field { margin: 10px 0 0; }
 .ws-house-tag { color: var(--ember2); }
+/* 1.15.2 détail des sorts en combat */
+.cb-name.lnk, .atk-name.lnk { text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.cb-name.lnk u { text-decoration: underline dotted; text-underline-offset: 3px; }
 
 </style>
 </head>
@@ -2718,7 +2721,7 @@ function compute(b, p) {
     const s = SPELLS[id];
     if (!s || spellList.some((x) => x.id === id)) return;
     const db = s.dmg ? dmgBonus({ ...s, id }) : { v: 0, why: [] };
-    spellList.push({ id, ...s, src, ab: abk, dc: 8 + pb + m[abk], atk: pb + m[abk], mod: m[abk], always, free, dmgBonus: db.v, dmgWhy: db.why });
+    spellList.push({ id, ...s, src, ab: abk, dc: 8 + pb + m[abk], atk: s.atk ? pb + m[abk] : null, atkB: pb + m[abk], mod: m[abk], always, free, dmgBonus: db.v, dmgWhy: db.why });
   };
   if (cc) { b.cant.forEach((id) => pushSpell(id, cc.n, cc.sab, false)); b.prep.forEach((id) => pushSpell(id, cc.n, cc.sab, false)); }
   granted.forEach((g) => pushSpell(g.id, g.src, g.ab, true, g.free));
@@ -3522,8 +3525,8 @@ function actionParts(ch, s) {
   const cantHtml = cantrips.map((x) => {
     const dice = x.dmg ? scaleCantrip(x, b.level) : null;
     return `<div class="atk spell">
-      <div class="atk-name"><b>${esc(x.n)}</b><span class="mute small">${esc(x.p)} · cantrip</span></div>
-      ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : `<span class="rb dc">DC ${x.dc}<small>${ABIL[x.sv].s}</small></span>`}
+      <button class="atk-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}</b><span class="mute small">${esc(x.p)} · cantrip</span></button>
+      ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : x.sv ? `<span class="rb dc">DC ${x.dc}<small>${ABIL[x.sv].s}</small></span>` : ""}
       ${dice ? `<button class="rb dmg" data-a="rDmg" data-l="${esc(x.n)} — ${DMG[x.ty]}" data-e="${dice}${x.dmgBonus ? (x.dmgBonus > 0 ? "+" : "") + x.dmgBonus : ""}">${dice}${x.dmgBonus ? sg(x.dmgBonus) : ""}<small>${x.beams ? beams(b.level) + " beam" + (beams(b.level) > 1 ? "s" : "") : DMG[x.ty]}</small></button>` : ""}
     </div>`;
   }).join("");
@@ -3615,7 +3618,7 @@ function tabSpells(ch, s) {
         ${heal ? `<button class="rb heal" data-a="rHeal" data-l="${esc(x.n)}" data-e="${heal}">${heal}</button>` : ""}
         ${x.l > 0 ? `<button class="rb cast" data-a="castOpen" data-v="${x.id}">${T_CAST}</button>` : ""}
       </div>
-      ${open ? `<div class="sr-body">${spellDetail(x)}<p class="mute small">Source: ${esc(x.src)} · ${ABIL[x.ab].n} · DC ${x.dc} · attack ${sg(x.atk)}${x.dmgWhy && x.dmgWhy.length ? " · damage bonus: " + x.dmgWhy.join(", ") : ""}</p></div>` : ""}
+      ${open ? `<div class="sr-body">${spellDetail(x)}<p class="mute small">Source: ${esc(x.src)} · ${ABIL[x.ab].n} · DC ${x.dc} · attack ${sg(x.atkB)}${x.dmgWhy && x.dmgWhy.length ? " · damage bonus: " + x.dmgWhy.join(", ") : ""}</p></div>` : ""}
     </div>`;
   }).join("")).join("");
   return `<section class="panel">
@@ -3794,6 +3797,11 @@ function viewModal() {
     if (entry && entry.free) { const r = s.resources.find((x) => x.k === entry.free); if (r) { const left = r.max - (ch.p.res[r.k] || 0); opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="free" data-k="${r.k}" ${left > 0 ? "" : "disabled"}>Free <small>(${left}/${r.max} per rest)</small></button>`); } }
     if (sp.ri) opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="ritual">As a Ritual (+10 minutes, no slot)</button>`);
     inner = `<h3>${T_CAST} ${esc(sp.n)}</h3>${spellDetail(sp)}<div class="cast-opts">${opts.join("") || "<p class=\"mute\">No slot available for this spell.</p>"}</div>`;
+  } else if (m.k === "spInfo") {
+    const sp = compute(ch.b, ch.p).spells.find((x) => x.id === m.v);
+    inner = sp ? `<h3>${esc(sp.n)}</h3><p class="mute small">${sp.l ? "Level " + sp.l : "Cantrip"}${sp.e ? " · " + (SC[sp.e] || sp.e) : ""} · ${esc(sp.src || "")}</p>${spellDetail(sp)}
+      ${sp.atk || sp.sv ? `<p class="mute small">${sp.atk ? "Attack " + sg(sp.atk) : ""}${sp.atk && sp.sv ? " · " : ""}${sp.sv ? "DC " + sp.dc + " (" + ABIL[sp.sv].n + ")" : ""}</p>` : ""}
+      ${sp.l > 0 ? `<div class="row-btns"><button class="btn primary" data-a="castOpen" data-v="${sp.id}">${T_CAST} this spell</button></div>` : ""}` : `<p class="mute">Spell not found.</p>`;
   } else if (m.k === "wsForms") {
     inner = wildModal(ch, m);
   } else if (m.k === "item") {
@@ -3994,6 +4002,7 @@ async function act(a, d, el) {
     case "pickCant": if (el.getAttribute("aria-disabled") === "true") return; toggleIn(b.cant, d.v, cantripCount(b)); break;
     case "pickPrep": if (el.getAttribute("aria-disabled") === "true") return; toggleIn(b.prep, d.v, prepCount(b)); break;
     case "spellLvl": S.spellLvl = d.v; break;
+    case "spInfo": S.modal = { k: "spInfo", v: d.v }; break;
     case "toggleSpell": S.openSpell = S.openSpell === d.v ? null : d.v; break;
     case "gearCls": b.gear.cls = d.v; break;
     case "gearBg": b.gear.bg = d.v; break;
@@ -4922,7 +4931,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.15.1";
+const APP_VERSION = "1.15.2";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -6236,7 +6245,7 @@ function combatSpellRow(x, b) {
   const dice = x.dmg ? (x.l === 0 ? scaleCantrip(x, b.level) : x.dmg) : null;
   const dmg = dice ? dice + (x.dmgBonus ? (x.dmgBonus > 0 ? "+" : "") + x.dmgBonus : "") : null;
   return `<div class="cb-row spell">
-    <div class="cb-name"><b>${esc(x.n)}${x.co ? '<i class="tagc" title="Concentration">C</i>' : ""}</b><span class="mute small">${x.l ? "Lvl. " + x.l : "Cantrip"} · ${esc(x.p)}</span></div>
+    <button class="cb-name lnk" data-a="spInfo" data-v="${x.id}"><b>${esc(x.n)}${x.co ? '<i class="tagc" title="Concentration">C</i>' : ""}</b><span class="mute small">${x.l ? "Lvl. " + x.l : "Cantrip"} · ${esc(x.p)} · <u>details</u></span></button>
     <div class="cb-acts">
       ${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : ""}
       ${x.sv ? `<span class="rb dc">DC ${x.dc}<small>${ABIL[x.sv].s}</small></span>` : ""}

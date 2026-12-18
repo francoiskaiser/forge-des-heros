@@ -420,7 +420,7 @@ function compute(b, p) {
     const s = SPELLS[id];
     if (!s || spellList.some((x) => x.id === id)) return;
     const db = s.dmg ? dmgBonus({ ...s, id }) : { v: 0, why: [] };
-    spellList.push({ id, ...s, src, ab: abk, dc: 8 + pb + m[abk], atk: pb + m[abk], mod: m[abk], always, free, dmgBonus: db.v, dmgWhy: db.why });
+    spellList.push({ id, ...s, src, ab: abk, dc: 8 + pb + m[abk], atk: s.atk ? pb + m[abk] : null, atkB: pb + m[abk], mod: m[abk], always, free, dmgBonus: db.v, dmgWhy: db.why });
   };
   if (cc) { b.cant.forEach((id) => pushSpell(id, cc.n, cc.sab, false)); b.prep.forEach((id) => pushSpell(id, cc.n, cc.sab, false)); }
   granted.forEach((g) => pushSpell(g.id, g.src, g.ab, true, g.free));
