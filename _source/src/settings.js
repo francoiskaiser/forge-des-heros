@@ -1,6 +1,6 @@
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.17.0";
+const APP_VERSION = "1.17.1";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -65,6 +65,16 @@ function accountSection() {
   </section>`;
 }
 
+/* Personnages retirés de cet appareil, restaurables */
+function trashPanel() {
+  if (typeof Trash === "undefined") return "";
+  const list = Trash.all().filter((x) => !S.chars.some((c) => c.id === x.ch.id));
+  if (!list.length) return "";
+  const when = (t) => new Date(t).toLocaleString(LANG === "en" ? "en-GB" : "fr-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return `<section class="panel set-sec trash-sec"><h3 class="ph">Personnages retirés</h3><p class="mute small">Fiches supprimées ou retirées de cet appareil par la synchronisation. Vous pouvez les remettre dans votre liste.</p>
+    ${list.map((x) => `<div class="trash-row"><div><b>${esc(x.ch.b.name || "Sans nom")}</b><span class="mute small">${CLASSES[x.ch.b.cls] ? CLASSES[x.ch.b.cls].n + " " + x.ch.b.level : ""} · ${x.why === "del" ? "supprimé" : "retiré par la synchronisation"} · ${when(x.at)}</span></div><button class="btn small primary" data-a="trashRestore" data-v="${esc(x.ch.id)}">Restaurer</button></div>`).join("")}
+  </section>`;
+}
 function viewSettings() {
   const t = Theme.get();
   const themeOpt = (k, n, d) => `<button class="theme-opt ${t === k ? "on" : ""}" data-a="setTheme" data-v="${k}" aria-pressed="${t === k}"><span class="swatch sw-${k}"><i></i><i></i><i></i></span><b>${n}</b><span class="mute small">${d}</span></button>`;
@@ -81,6 +91,7 @@ function viewSettings() {
         <section class="panel set-sec"><h3 class="ph">Apparence</h3>
           <div class="theme-grid">${themeOpt("dark", "Sombre", "Taverne à la chandelle")}${themeOpt("light", "Clair", "Parchemin de jour")}${themeOpt("system", "Automatique", "Suit votre appareil")}</div>
         </section>
+        ${trashPanel()}
         <section class="panel set-sec"><h3 class="ph">Distances</h3><p class="mute small">Vitesses, portées et allonges. Une case de quadrillage vaut 1,5 mètre.</p>
           <div class="chips dist-opts">${[["m", "Mètres"], ["sq", "Cases"], ["both", "Mètres et cases"]].map(([k, n]) => chip(n, Dist.get() === k, "setDist", `data-v="${k}"`)).join("")}</div>
           <p class="mute small">Exemple : vitesse ${fmtM(9)}, portée ${esc(distTxt(LANG === "en" ? K("80/320 ft.") : K("24/96 m")))}.</p></section>
@@ -123,6 +134,13 @@ function feedbackModal(m) {
 async function settingsAct(a, d) {
   switch (a) {
     case "openSettings": S.view = "account"; S.acc = { mode: "in" }; S.modal = null; window.scrollTo(0, 0); return true;
+    case "trashRestore": {
+      const x = Trash.all().find((t) => t.ch.id === d.v);
+      if (!x) return true;
+      const ch = x.ch; delete ch.synced; delete ch.owner; ch.example = false;
+      if (!S.chars.some((c) => c.id === ch.id)) { migrate(ch.b); S.chars.push(ch); await Store.put(ch); }
+      Trash.drop(ch.id); toast((ch.b.name || "Personnage") + " restauré"); return true;
+    }
     case "setDist": Dist.set(d.v); toast("Distances : " + (d.v === "m" ? "en mètres" : d.v === "sq" ? "en cases" : "en mètres et en cases")); return true;
     case "setTheme": Theme.set(d.v); return true;
     case "langSoon": toast(d.v === "en" ? "L’anglais est disponible dans l’app installée." : "Cette langue arrive bientôt."); return false;

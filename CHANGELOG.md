@@ -2,6 +2,11 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.17.1 — 18 décembre 2026
+- **Sécurité des fiches** : une fiche n'est marquée « synchronisée » qu'après confirmation de son envoi au compte. Avant, une fiche dont l'envoi avait échoué pouvait passer pour supprimée sur un autre appareil et disparaître au rechargement suivant.
+- La synchronisation au démarrage lit toujours le serveur, jamais le cache : une connexion instable ne peut plus vider la liste.
+- Nouveau filet de sécurité « Personnages retirés » (Compte et réglages) : toute fiche supprimée ou retirée de l'appareil y est gardée et peut être restaurée d'un toucher.
+
 ## 1.17.0 — 18 décembre 2026
 - **Distances en cases** (1 case = 1,5 m ; 5 ft en anglais) : vitesses, portées des armes et des sorts, allonges et vitesses des créatures s'affichent aussi en cases, par exemple « 9 m (6 cases) » ou « portée 24/96 m (16/64 cases) ».
 - Nouveau réglage « Distances » (Compte et réglages) : Mètres, Cases ou Mètres et cases (par défaut). Le réglage est propre à chaque appareil.

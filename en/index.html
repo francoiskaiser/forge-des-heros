@@ -1066,6 +1066,9 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 .wild-multi { color: #9fcf86; }
 /* 1.17 distances en cases */
 small.sq { display: block; font-size: .62em; font-weight: 600; color: var(--mute); letter-spacing: 0; line-height: 1.2; }
+.trash-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.trash-row > div { display: grid; min-width: 0; }
+.trash-sec { border-color: var(--ember); }
 
 </style>
 </head>
@@ -4165,7 +4168,7 @@ async function act(a, d, el) {
     }
     case "gold": { const n = Math.abs(parseInt($("#goldAmt").value, 10) || 0); if (!n) { toast("Enter an amount."); return; } ch.p.gold = Math.max(0, ch.p.gold + n * +d.d); saveSoon(ch); break; }
     case "delAsk": S.modal = { k: "del" }; break;
-    case "delDo": if (ch.adv && typeof FB !== "undefined" && FB.ok) { try { await FB.members(ch.adv).doc(FB.uid + "_" + ch.id).delete(); } catch (e) { } } await Store.del(ch.id); S.chars = S.chars.filter((c) => c.id !== ch.id); S.modal = null; S.view = "home"; toast("Character deleted"); break;
+    case "delDo": if (typeof Trash !== "undefined") Trash.keep(ch, "del"); if (ch.adv && typeof FB !== "undefined" && FB.ok) { try { await FB.members(ch.adv).doc(FB.uid + "_" + ch.id).delete(); } catch (e) { } } await Store.del(ch.id); S.chars = S.chars.filter((c) => c.id !== ch.id); S.modal = null; S.view = "home"; toast("Character deleted"); break;
     case "exportOpen": S.modal = { k: "export" }; break;
     case "copyExport": { const t = $("#exportTxt"); try { await navigator.clipboard.writeText(t.value); toast("Copied to clipboard"); } catch (e) { t.focus(); t.select(); toast("Selected: copy with Ctrl+C or a long press"); } return; }
     case "importOpen": S.modal = { k: "import" }; break;
@@ -4771,6 +4774,18 @@ Account.user = () => (FB.ok && FB.auth && FB.auth.currentUser && !FB.auth.curren
 
 function userChars() { return FB.db.collection("users").doc(FB.uid).collection("chars"); }
 function cloudDoc(ch) { return { id: ch.id, b: clone(ch.b), p: clone(ch.p), adv: ch.adv || null, advName: ch.advName || null, updated: ch.updated || Date.now() }; }
+/* Filet de sécurité : toute fiche retirée de cet appareil (suppression, synchronisation) est gardée ici, restaurable dans les réglages */
+const Trash = {
+  key: "forge-heros-trash",
+  all() { try { return JSON.parse(localStorage.getItem(this.key) || "[]"); } catch (e) { return []; } },
+  keep(ch, why) {
+    if (!ch || !ch.b) return;
+    const list = this.all().filter((x) => x.ch.id !== ch.id);
+    list.unshift({ at: Date.now(), why, ch: JSON.parse(JSON.stringify(ch)) });
+    for (let n = Math.min(list.length, 20); n > 0; n--) { try { localStorage.setItem(this.key, JSON.stringify(list.slice(0, n))); return; } catch (e) { /* trop lourd (portraits) : on garde moins */ } }
+  },
+  drop(id) { try { localStorage.setItem(this.key, JSON.stringify(this.all().filter((x) => x.ch.id !== id))); } catch (e) { } },
+};
 function localSaveAll() {
   try { localStorage.setItem("forge-heros", JSON.stringify(S.chars)); } catch (e) { }
   Store.mem = {}; S.chars.forEach((c) => (Store.mem[c.id] = c));
@@ -4781,10 +4796,10 @@ const cloudTimers = {};
 function cloudPut(ch) {
   const u = Account.user();
   if (!u) return;
-  ch.synced = true; ch.owner = u.uid;
   clearTimeout(cloudTimers[ch.id]);
   cloudTimers[ch.id] = setTimeout(() => {
-    userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { if (Account.status !== "ok") { Account.status = "ok"; liveRender(); } })
+    // « synchronisé » seulement une fois l’écriture confirmée : sinon une fiche jamais envoyée passerait pour supprimée ailleurs
+    userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { const was = ch.synced; ch.synced = true; ch.owner = u.uid; if (!was) localSaveAll(); if (Account.status !== "ok") { Account.status = "ok"; liveRender(); } })
       .catch((e) => { syncFailed(e); liveRender(); });
   }, 600);
 }
@@ -4796,7 +4811,8 @@ async function syncAccount() {
   if (!u) return;
   Account.status = "sync"; render();
   try {
-    const snap = await userChars().get();
+    // jamais depuis le cache : une liste vide hors ligne ferait disparaître des fiches
+    const snap = await userChars().get({ source: "server" });
     const remote = {};
     snap.docs.forEach((d) => (remote[d.id] = d.data()));
     const uploads = [];
@@ -4804,14 +4820,14 @@ async function syncAccount() {
     if (snap.docs.length) S.chars = S.chars.filter((ch) => !(ch.example && !remote[ch.id]));
     S.chars = S.chars.filter((ch) => {
       const r = remote[ch.id];
-      if (!r) { if (ch.synced && ch.owner === u.uid) return false; uploads.push(ch); return true; }
+      if (!r) { if (ch.synced && ch.owner === u.uid) { Trash.keep(ch, "sync"); return false; } uploads.push(ch); return true; }
       if ((r.updated || 0) > (ch.updated || 0)) Object.assign(ch, { b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated });
       else if ((ch.updated || 0) > (r.updated || 0)) uploads.push(ch);
       ch.synced = true; ch.owner = u.uid;
       return true;
     });
     Object.values(remote).forEach((r) => { if (!S.chars.some((c) => c.id === r.id)) S.chars.push({ id: r.id, b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated, synced: true, owner: u.uid }); });
-    await Promise.all(uploads.map((ch) => { ch.synced = true; ch.owner = u.uid; return userChars().doc(ch.id).set(cloudDoc(ch)); }));
+    await Promise.all(uploads.map((ch) => userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { ch.synced = true; ch.owner = u.uid; }).catch((e) => console.warn("upload", ch.id, e))));
     localSaveAll();
     // aventures dont ce compte est le MJ
     try {
@@ -4833,7 +4849,8 @@ function watchAccount() {
     q.docChanges().forEach((chg) => {
       const r = chg.doc.data(), i = S.chars.findIndex((c) => c.id === chg.doc.id);
       if (chg.type === "removed") {
-        if (i >= 0) { S.chars.splice(i, 1); changed = true; if (S.cur === chg.doc.id && S.view === "sheet") S.view = "home"; }
+        if (chg.doc.metadata && chg.doc.metadata.fromCache) return;
+        if (i >= 0) { Trash.keep(S.chars[i], "sync"); S.chars.splice(i, 1); changed = true; if (S.cur === chg.doc.id && S.view === "sheet") S.view = "home"; }
         return;
       }
       if (i < 0) { S.chars.push({ id: r.id, b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated, synced: true, owner: FB.uid }); changed = true; }
@@ -4971,7 +4988,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.17.0";
+const APP_VERSION = "1.17.1";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -5036,6 +5053,16 @@ function accountSection() {
   </section>`;
 }
 
+/* Personnages retirés de cet appareil, restaurables */
+function trashPanel() {
+  if (typeof Trash === "undefined") return "";
+  const list = Trash.all().filter((x) => !S.chars.some((c) => c.id === x.ch.id));
+  if (!list.length) return "";
+  const when = (t) => new Date(t).toLocaleString(LANG === "en" ? "en-GB" : "fr-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return `<section class="panel set-sec trash-sec"><h3 class="ph">Removed characters</h3><p class="mute small">Sheets deleted or removed from this device by syncing. You can put them back in your list.</p>
+    ${list.map((x) => `<div class="trash-row"><div><b>${esc(x.ch.b.name || "Unnamed")}</b><span class="mute small">${CLASSES[x.ch.b.cls] ? CLASSES[x.ch.b.cls].n + " " + x.ch.b.level : ""} · ${x.why === "del" ? "deleted" : "removed by syncing"} · ${when(x.at)}</span></div><button class="btn small primary" data-a="trashRestore" data-v="${esc(x.ch.id)}">Restore</button></div>`).join("")}
+  </section>`;
+}
 function viewSettings() {
   const t = Theme.get();
   const themeOpt = (k, n, d) => `<button class="theme-opt ${t === k ? "on" : ""}" data-a="setTheme" data-v="${k}" aria-pressed="${t === k}"><span class="swatch sw-${k}"><i></i><i></i><i></i></span><b>${n}</b><span class="mute small">${d}</span></button>`;
@@ -5052,6 +5079,7 @@ function viewSettings() {
         <section class="panel set-sec"><h3 class="ph">Appearance</h3>
           <div class="theme-grid">${themeOpt("dark", "Dark", "Candlelit tavern")}${themeOpt("light", "Light", "Daylight parchment")}${themeOpt("system", "Automatic", "Follows your device")}</div>
         </section>
+        ${trashPanel()}
         <section class="panel set-sec"><h3 class="ph">Distances</h3><p class="mute small">Speeds, ranges and reach. One grid square is 5 feet.</p>
           <div class="chips dist-opts">${[["m", "Feet"], ["sq", "Squares"], ["both", "Feet and squares"]].map(([k, n]) => chip(n, Dist.get() === k, "setDist", `data-v="${k}"`)).join("")}</div>
           <p class="mute small">Example: speed ${fmtM(9)}, range ${esc(distTxt(LANG === "en" ? K("80/320 ft.") : K("24/96 m")))}.</p></section>
@@ -5094,6 +5122,13 @@ function feedbackModal(m) {
 async function settingsAct(a, d) {
   switch (a) {
     case "openSettings": S.view = "account"; S.acc = { mode: "in" }; S.modal = null; window.scrollTo(0, 0); return true;
+    case "trashRestore": {
+      const x = Trash.all().find((t) => t.ch.id === d.v);
+      if (!x) return true;
+      const ch = x.ch; delete ch.synced; delete ch.owner; ch.example = false;
+      if (!S.chars.some((c) => c.id === ch.id)) { migrate(ch.b); S.chars.push(ch); await Store.put(ch); }
+      Trash.drop(ch.id); toast((ch.b.name || "Personnage") + " restored"); return true;
+    }
     case "setDist": Dist.set(d.v); toast("Distances: " + (d.v === "m" ? "in feet" : d.v === "sq" ? "in squares" : "in feet and squares")); return true;
     case "setTheme": Theme.set(d.v); return true;
     case "langSoon": toast(d.v === "en" ? "English is available in the installed app." : "This language is coming soon."); return false;

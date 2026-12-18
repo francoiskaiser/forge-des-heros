@@ -11,6 +11,18 @@ Account.user = () => (FB.ok && FB.auth && FB.auth.currentUser && !FB.auth.curren
 
 function userChars() { return FB.db.collection("users").doc(FB.uid).collection("chars"); }
 function cloudDoc(ch) { return { id: ch.id, b: clone(ch.b), p: clone(ch.p), adv: ch.adv || null, advName: ch.advName || null, updated: ch.updated || Date.now() }; }
+/* Filet de sécurité : toute fiche retirée de cet appareil (suppression, synchronisation) est gardée ici, restaurable dans les réglages */
+const Trash = {
+  key: "forge-heros-trash",
+  all() { try { return JSON.parse(localStorage.getItem(this.key) || "[]"); } catch (e) { return []; } },
+  keep(ch, why) {
+    if (!ch || !ch.b) return;
+    const list = this.all().filter((x) => x.ch.id !== ch.id);
+    list.unshift({ at: Date.now(), why, ch: JSON.parse(JSON.stringify(ch)) });
+    for (let n = Math.min(list.length, 20); n > 0; n--) { try { localStorage.setItem(this.key, JSON.stringify(list.slice(0, n))); return; } catch (e) { /* trop lourd (portraits) : on garde moins */ } }
+  },
+  drop(id) { try { localStorage.setItem(this.key, JSON.stringify(this.all().filter((x) => x.ch.id !== id))); } catch (e) { } },
+};
 function localSaveAll() {
   try { localStorage.setItem("forge-heros", JSON.stringify(S.chars)); } catch (e) { }
   Store.mem = {}; S.chars.forEach((c) => (Store.mem[c.id] = c));
@@ -21,10 +33,10 @@ const cloudTimers = {};
 function cloudPut(ch) {
   const u = Account.user();
   if (!u) return;
-  ch.synced = true; ch.owner = u.uid;
   clearTimeout(cloudTimers[ch.id]);
   cloudTimers[ch.id] = setTimeout(() => {
-    userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { if (Account.status !== "ok") { Account.status = "ok"; liveRender(); } })
+    // « synchronisé » seulement une fois l’écriture confirmée : sinon une fiche jamais envoyée passerait pour supprimée ailleurs
+    userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { const was = ch.synced; ch.synced = true; ch.owner = u.uid; if (!was) localSaveAll(); if (Account.status !== "ok") { Account.status = "ok"; liveRender(); } })
       .catch((e) => { syncFailed(e); liveRender(); });
   }, 600);
 }
@@ -36,7 +48,8 @@ async function syncAccount() {
   if (!u) return;
   Account.status = "sync"; render();
   try {
-    const snap = await userChars().get();
+    // jamais depuis le cache : une liste vide hors ligne ferait disparaître des fiches
+    const snap = await userChars().get({ source: "server" });
     const remote = {};
     snap.docs.forEach((d) => (remote[d.id] = d.data()));
     const uploads = [];
@@ -44,14 +57,14 @@ async function syncAccount() {
     if (snap.docs.length) S.chars = S.chars.filter((ch) => !(ch.example && !remote[ch.id]));
     S.chars = S.chars.filter((ch) => {
       const r = remote[ch.id];
-      if (!r) { if (ch.synced && ch.owner === u.uid) return false; uploads.push(ch); return true; }
+      if (!r) { if (ch.synced && ch.owner === u.uid) { Trash.keep(ch, "sync"); return false; } uploads.push(ch); return true; }
       if ((r.updated || 0) > (ch.updated || 0)) Object.assign(ch, { b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated });
       else if ((ch.updated || 0) > (r.updated || 0)) uploads.push(ch);
       ch.synced = true; ch.owner = u.uid;
       return true;
     });
     Object.values(remote).forEach((r) => { if (!S.chars.some((c) => c.id === r.id)) S.chars.push({ id: r.id, b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated, synced: true, owner: u.uid }); });
-    await Promise.all(uploads.map((ch) => { ch.synced = true; ch.owner = u.uid; return userChars().doc(ch.id).set(cloudDoc(ch)); }));
+    await Promise.all(uploads.map((ch) => userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { ch.synced = true; ch.owner = u.uid; }).catch((e) => console.warn("upload", ch.id, e))));
     localSaveAll();
     // aventures dont ce compte est le MJ
     try {
@@ -73,7 +86,8 @@ function watchAccount() {
     q.docChanges().forEach((chg) => {
       const r = chg.doc.data(), i = S.chars.findIndex((c) => c.id === chg.doc.id);
       if (chg.type === "removed") {
-        if (i >= 0) { S.chars.splice(i, 1); changed = true; if (S.cur === chg.doc.id && S.view === "sheet") S.view = "home"; }
+        if (chg.doc.metadata && chg.doc.metadata.fromCache) return;
+        if (i >= 0) { Trash.keep(S.chars[i], "sync"); S.chars.splice(i, 1); changed = true; if (S.cur === chg.doc.id && S.view === "sheet") S.view = "home"; }
         return;
       }
       if (i < 0) { S.chars.push({ id: r.id, b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated, synced: true, owner: FB.uid }); changed = true; }

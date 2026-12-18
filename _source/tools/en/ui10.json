@@ -62,5 +62,11 @@
 "en mètres et en cases": "in feet and squares",
 "portée": "range",
 "Distances : ": "Distances: ",
-"en mètres": "in feet"
+"en mètres": "in feet",
+"Fiches supprimées ou retirées de cet appareil par la synchronisation. Vous pouvez les remettre dans votre liste.": "Sheets deleted or removed from this device by syncing. You can put them back in your list.",
+"Personnages retirés": "Removed characters",
+"Restaurer": "Restore",
+"restauré": "restored",
+"retiré par la synchronisation": "removed by syncing",
+"supprimé": "deleted"
 }

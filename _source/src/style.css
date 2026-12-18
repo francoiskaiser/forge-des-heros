@@ -1046,3 +1046,6 @@ body.dice-rolling .last-roll b { visibility: hidden; }
 .wild-multi { color: #9fcf86; }
 /* 1.17 distances en cases */
 small.sq { display: block; font-size: .62em; font-weight: 600; color: var(--mute); letter-spacing: 0; line-height: 1.2; }
+.trash-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.trash-row > div { display: grid; min-width: 0; }
+.trash-sec { border-color: var(--ember); }

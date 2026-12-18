@@ -1203,7 +1203,7 @@ async function act(a, d, el) {
     }
     case "gold": { const n = Math.abs(parseInt($("#goldAmt").value, 10) || 0); if (!n) { toast("Saisissez un montant."); return; } ch.p.gold = Math.max(0, ch.p.gold + n * +d.d); saveSoon(ch); break; }
     case "delAsk": S.modal = { k: "del" }; break;
-    case "delDo": if (ch.adv && typeof FB !== "undefined" && FB.ok) { try { await FB.members(ch.adv).doc(FB.uid + "_" + ch.id).delete(); } catch (e) { } } await Store.del(ch.id); S.chars = S.chars.filter((c) => c.id !== ch.id); S.modal = null; S.view = "home"; toast("Personnage supprimé"); break;
+    case "delDo": if (typeof Trash !== "undefined") Trash.keep(ch, "del"); if (ch.adv && typeof FB !== "undefined" && FB.ok) { try { await FB.members(ch.adv).doc(FB.uid + "_" + ch.id).delete(); } catch (e) { } } await Store.del(ch.id); S.chars = S.chars.filter((c) => c.id !== ch.id); S.modal = null; S.view = "home"; toast("Personnage supprimé"); break;
     case "exportOpen": S.modal = { k: "export" }; break;
     case "copyExport": { const t = $("#exportTxt"); try { await navigator.clipboard.writeText(t.value); toast("Copié dans le presse-papiers"); } catch (e) { t.focus(); t.select(); toast("Sélectionné : copiez avec Ctrl+C ou un appui long"); } return; }
     case "importOpen": S.modal = { k: "import" }; break;
