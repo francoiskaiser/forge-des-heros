@@ -1069,6 +1069,9 @@ small.sq { display: block; font-size: .62em; font-weight: 600; color: var(--mute
 .trash-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .trash-row > div { display: grid; min-width: 0; }
 .trash-sec { border-color: var(--ember); }
+.acc-chars { display: grid; gap: 2px; margin: 6px 0 10px; }
+.acc-char { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.acc-char b { min-width: 0; overflow-wrap: anywhere; }
 
 </style>
 </head>
@@ -4799,11 +4802,18 @@ function cloudPut(ch) {
   clearTimeout(cloudTimers[ch.id]);
   cloudTimers[ch.id] = setTimeout(() => {
     // « synchronisé » seulement une fois l’écriture confirmée : sinon une fiche jamais envoyée passerait pour supprimée ailleurs
-    userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { const was = ch.synced; ch.synced = true; ch.owner = u.uid; if (!was) localSaveAll(); if (Account.status !== "ok") { Account.status = "ok"; liveRender(); } })
+    const was = ch.synced;
+    cloudSend(ch, u).then(() => { if (!was) localSaveAll(); if (Account.status !== "ok") { Account.status = "ok"; liveRender(); } })
       .catch((e) => { syncFailed(e); liveRender(); });
   }, 600);
 }
-function cloudDel(id) { if (Account.user()) userChars().doc(id).delete().catch(() => { }); }
+/* Suppression : on laisse une « pierre tombale » pour que les autres appareils sachent que la fiche a été supprimée exprès */
+function cloudDel(id) { if (Account.user()) userChars().doc(id).set({ id, deleted: true, updated: Date.now() }).catch(() => { }); }
+/* Envoi d’une fiche, avec l’erreur gardée par fiche pour l’afficher dans les réglages */
+function cloudSend(ch, u) {
+  return userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { ch.synced = true; ch.owner = u.uid; delete ch.syncErr; })
+    .catch((e) => { ch.syncErr = (e && (e.code || e.message)) || "error"; throw e; });
+}
 
 /* Fusion initiale : le plus récent l’emporte ; un personnage déjà synchronisé mais absent du compte a été supprimé ailleurs */
 async function syncAccount() {
@@ -4814,20 +4824,26 @@ async function syncAccount() {
     // jamais depuis le cache : une liste vide hors ligne ferait disparaître des fiches
     const snap = await userChars().get({ source: "server" });
     const remote = {};
-    snap.docs.forEach((d) => (remote[d.id] = d.data()));
+    const dead = {};
+    snap.docs.forEach((d) => { const x = d.data(); if (x && x.deleted) dead[d.id] = x; else if (x && x.b) remote[d.id] = x; });
     const uploads = [];
     // le personnage d’exemple de cet appareil n’est pas recopié dans un compte qui a déjà des personnages
     if (snap.docs.length) S.chars = S.chars.filter((ch) => !(ch.example && !remote[ch.id]));
     S.chars = S.chars.filter((ch) => {
       const r = remote[ch.id];
-      if (!r) { if (ch.synced && ch.owner === u.uid) { Trash.keep(ch, "sync"); return false; } uploads.push(ch); return true; }
+      // supprimée exprès sur un autre appareil (pierre tombale plus récente que la fiche) : retirée, mais gardée dans « Personnages retirés »
+      if (dead[ch.id] && (dead[ch.id].updated || 0) >= (ch.updated || 0)) { Trash.keep(ch, "sync"); return false; }
+      // absente du compte : jamais arrivée (envoi échoué) ou supprimée avant la 1.17.2 → on la renvoie plutôt que de la perdre
+      if (!r) { uploads.push(ch); return true; }
       if ((r.updated || 0) > (ch.updated || 0)) Object.assign(ch, { b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated });
       else if ((ch.updated || 0) > (r.updated || 0)) uploads.push(ch);
       ch.synced = true; ch.owner = u.uid;
       return true;
     });
     Object.values(remote).forEach((r) => { if (!S.chars.some((c) => c.id === r.id)) S.chars.push({ id: r.id, b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated, synced: true, owner: u.uid }); });
-    await Promise.all(uploads.map((ch) => userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { ch.synced = true; ch.owner = u.uid; }).catch((e) => console.warn("upload", ch.id, e))));
+    const fails = [];
+    await Promise.all(uploads.map((ch) => cloudSend(ch, u).catch((e) => fails.push(e))));
+    if (fails.length) { localSaveAll(); throw fails[0]; }
     localSaveAll();
     // aventures dont ce compte est le MJ
     try {
@@ -4848,6 +4864,11 @@ function watchAccount() {
     let changed = false;
     q.docChanges().forEach((chg) => {
       const r = chg.doc.data(), i = S.chars.findIndex((c) => c.id === chg.doc.id);
+      if (r && r.deleted) {
+        if (i >= 0 && (r.updated || 0) >= (S.chars[i].updated || 0)) { Trash.keep(S.chars[i], "sync"); S.chars.splice(i, 1); changed = true; if (S.cur === chg.doc.id && S.view === "sheet") S.view = "home"; }
+        return;
+      }
+      if (!r || !r.b) return;
       if (chg.type === "removed") {
         if (chg.doc.metadata && chg.doc.metadata.fromCache) return;
         if (i >= 0) { Trash.keep(S.chars[i], "sync"); S.chars.splice(i, 1); changed = true; if (S.cur === chg.doc.id && S.view === "sheet") S.view = "home"; }
@@ -4952,6 +4973,14 @@ async function accAct(a, d) {
       catch (e) { S.acc = { mode: "in", err: authMsg(e), email }; }
       return true;
     }
+    case "accPushAll": {
+      const u = Account.user(); if (!u) return true;
+      let ok = 0, ko = 0;
+      for (const ch of S.chars.filter((c) => !c.example)) { try { await cloudSend(ch, u); ok++; } catch (e) { ko++; } }
+      localSaveAll();
+      toast(ko ? `${ok} sheet(s) sent), ${ko} failed: see details below.` : `${ok} sheet(s) sent to the account.`);
+      return true;
+    }
     case "accRetry": S.modal = null; await syncAccount(); toast(Account.status === "ok" ? "Synced" : "Failure: " + (Account.errCode || "unknown")); return true;
     case "accOutDo": {
       if (Account.unsub) { Account.unsub(); Account.unsub = null; }
@@ -4988,7 +5017,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.17.1";
+const APP_VERSION = "1.17.2";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -5046,7 +5075,10 @@ function accountSection() {
     <h3 class="ph">Account</h3>
     <div class="acc-id"><span class="acc-av big">${esc((label.trim()[0] || "?").toUpperCase())}</span>
       <div><b>${esc(label)}</b>${u.displayName && u.email ? `<span class="mute small">${esc(u.email)}</span>` : ""}<span class="small ${Account.status === "err" ? "bad" : "okc"}">${syncLabel()}</span></div></div>
-    <p class="mute small">${nChars} character${nChars > 1 ? "s" : ""} and ${nGm} adventure${nGm > 1 ? "s" : ""} as GM synced with this account.</p>
+    <p class="mute small">${nChars} character${nChars > 1 ? "s" : ""} and ${nGm} adventure${nGm > 1 ? "s" : ""} as GM on this device.</p>
+    <div class="acc-chars">${S.chars.filter((c) => !c.example).map((c) => `<div class="acc-char"><b>${esc(c.b.name || "Unnamed")}</b><span class="small ${c.syncErr ? "bad" : c.synced ? "okc" : "mute"}">${c.syncErr ? "Upload failed (" + esc(c.syncErr) + ")" : c.synced ? "In the account" : "Not sent yet"}</span></div>`).join("")}</div>
+    <div class="row-btns"><button class="btn small" data-a="accPushAll">Send all my sheets to the account</button></div>
+    <p class="mute small">Account ID: <code class="uid-code">${esc(u.uid.slice(0, 8))}</code> — it must be the same on all your devices.</p>
     ${Account.status === "err" ? `<div class="sync-err"><b>Sync failed</b> (code : ${esc(Account.errCode || "unknown")}).<br>${Account.errCode === "permission-denied" ? "Firebase denies access: the Firestore security rules are out of date." : "The app retries automatically every 20 seconds."}</div><div class="row-btns"><button class="btn small" data-a="accRetry">Retry now</button></div>` : ""}
     ${S.acc && S.acc.confirmOut ? `<div class="confirm-box"><p>When you sign out, your characters disappear from this device. They stay in your account and come back the next time you sign in.</p><div class="row-btns"><button class="btn dmgb" data-a="accOutDo">Sign out</button><button class="btn ghost" data-a="accOutCancel">Cancel</button></div></div>`
       : `<div class="row-btns"><button class="btn ghost" data-a="accOutAsk">Sign out</button></div>`}

@@ -1049,3 +1049,6 @@ small.sq { display: block; font-size: .62em; font-weight: 600; color: var(--mute
 .trash-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .trash-row > div { display: grid; min-width: 0; }
 .trash-sec { border-color: var(--ember); }
+.acc-chars { display: grid; gap: 2px; margin: 6px 0 10px; }
+.acc-char { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.acc-char b { min-width: 0; overflow-wrap: anywhere; }

@@ -2,6 +2,10 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.17.2 — 18 décembre 2026
+- **Fiches absentes d'un appareil** : une fiche qui n'était jamais arrivée dans le compte (envoi échoué) est maintenant renvoyée à la synchronisation au lieu d'être retirée. Les suppressions laissent une trace dans le compte, pour que les autres appareils sachent qu'elles sont voulues.
+- Compte et réglages : état de chaque fiche (« Dans le compte », « Pas encore envoyé », « Envoi échoué » avec la raison), bouton « Envoyer toutes mes fiches au compte », et identifiant du compte pour vérifier que tous vos appareils utilisent le même.
+
 ## 1.17.1 — 18 décembre 2026
 - **Sécurité des fiches** : une fiche n'est marquée « synchronisée » qu'après confirmation de son envoi au compte. Avant, une fiche dont l'envoi avait échoué pouvait passer pour supprimée sur un autre appareil et disparaître au rechargement suivant.
 - La synchronisation au démarrage lit toujours le serveur, jamais le cache : une connexion instable ne peut plus vider la liste.

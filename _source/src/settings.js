@@ -1,6 +1,6 @@
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.17.1";
+const APP_VERSION = "1.17.2";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -58,7 +58,10 @@ function accountSection() {
     <h3 class="ph">Compte</h3>
     <div class="acc-id"><span class="acc-av big">${esc((label.trim()[0] || "?").toUpperCase())}</span>
       <div><b>${esc(label)}</b>${u.displayName && u.email ? `<span class="mute small">${esc(u.email)}</span>` : ""}<span class="small ${Account.status === "err" ? "bad" : "okc"}">${syncLabel()}</span></div></div>
-    <p class="mute small">${nChars} personnage${nChars > 1 ? "s" : ""} et ${nGm} aventure${nGm > 1 ? "s" : ""} de MJ synchronisés avec ce compte.</p>
+    <p class="mute small">${nChars} personnage${nChars > 1 ? "s" : ""} et ${nGm} aventure${nGm > 1 ? "s" : ""} de MJ sur cet appareil.</p>
+    <div class="acc-chars">${S.chars.filter((c) => !c.example).map((c) => `<div class="acc-char"><b>${esc(c.b.name || "Sans nom")}</b><span class="small ${c.syncErr ? "bad" : c.synced ? "okc" : "mute"}">${c.syncErr ? "Envoi échoué (" + esc(c.syncErr) + ")" : c.synced ? "Dans le compte" : "Pas encore envoyé"}</span></div>`).join("")}</div>
+    <div class="row-btns"><button class="btn small" data-a="accPushAll">Envoyer toutes mes fiches au compte</button></div>
+    <p class="mute small">Identifiant du compte : <code class="uid-code">${esc(u.uid.slice(0, 8))}</code> — il doit être le même sur tous vos appareils.</p>
     ${Account.status === "err" ? `<div class="sync-err"><b>La synchronisation a échoué</b> (code : ${esc(Account.errCode || "inconnu")}).<br>${Account.errCode === "permission-denied" ? "Firebase refuse l’accès : les règles de sécurité de Firestore ne sont pas à jour." : "L’app réessaie automatiquement toutes les 20 secondes."}</div><div class="row-btns"><button class="btn small" data-a="accRetry">Réessayer maintenant</button></div>` : ""}
     ${S.acc && S.acc.confirmOut ? `<div class="confirm-box"><p>En vous déconnectant, vos personnages disparaissent de cet appareil. Ils restent dans votre compte et reviennent à la prochaine connexion.</p><div class="row-btns"><button class="btn dmgb" data-a="accOutDo">Se déconnecter</button><button class="btn ghost" data-a="accOutCancel">Annuler</button></div></div>`
       : `<div class="row-btns"><button class="btn ghost" data-a="accOutAsk">Se déconnecter</button></div>`}

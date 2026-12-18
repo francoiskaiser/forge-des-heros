@@ -68,5 +68,15 @@
 "Restaurer": "Restore",
 "restauré": "restored",
 "retiré par la synchronisation": "removed by syncing",
-"supprimé": "deleted"
+"supprimé": "deleted",
+"Dans le compte": "In the account",
+"Envoi échoué": "Upload failed",
+"Envoyer toutes mes fiches au compte": "Send all my sheets to the account",
+"Identifiant du compte": "Account ID",
+"Pas encore envoyé": "Not sent yet",
+"de MJ sur cet appareil.": "as GM on this device.",
+"en échec : voir le détail ci-dessous.": "failed: see details below.",
+"fiche(s) envoyée(s": "sheet(s) sent",
+"fiche(s) envoyée(s) au compte.": "sheet(s) sent to the account.",
+"il doit être le même sur tous vos appareils.": "it must be the same on all your devices."
 }

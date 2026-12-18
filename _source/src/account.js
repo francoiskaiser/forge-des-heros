@@ -36,11 +36,18 @@ function cloudPut(ch) {
   clearTimeout(cloudTimers[ch.id]);
   cloudTimers[ch.id] = setTimeout(() => {
     // « synchronisé » seulement une fois l’écriture confirmée : sinon une fiche jamais envoyée passerait pour supprimée ailleurs
-    userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { const was = ch.synced; ch.synced = true; ch.owner = u.uid; if (!was) localSaveAll(); if (Account.status !== "ok") { Account.status = "ok"; liveRender(); } })
+    const was = ch.synced;
+    cloudSend(ch, u).then(() => { if (!was) localSaveAll(); if (Account.status !== "ok") { Account.status = "ok"; liveRender(); } })
       .catch((e) => { syncFailed(e); liveRender(); });
   }, 600);
 }
-function cloudDel(id) { if (Account.user()) userChars().doc(id).delete().catch(() => { }); }
+/* Suppression : on laisse une « pierre tombale » pour que les autres appareils sachent que la fiche a été supprimée exprès */
+function cloudDel(id) { if (Account.user()) userChars().doc(id).set({ id, deleted: true, updated: Date.now() }).catch(() => { }); }
+/* Envoi d’une fiche, avec l’erreur gardée par fiche pour l’afficher dans les réglages */
+function cloudSend(ch, u) {
+  return userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { ch.synced = true; ch.owner = u.uid; delete ch.syncErr; })
+    .catch((e) => { ch.syncErr = (e && (e.code || e.message)) || "erreur"; throw e; });
+}
 
 /* Fusion initiale : le plus récent l’emporte ; un personnage déjà synchronisé mais absent du compte a été supprimé ailleurs */
 async function syncAccount() {
@@ -51,20 +58,26 @@ async function syncAccount() {
     // jamais depuis le cache : une liste vide hors ligne ferait disparaître des fiches
     const snap = await userChars().get({ source: "server" });
     const remote = {};
-    snap.docs.forEach((d) => (remote[d.id] = d.data()));
+    const dead = {};
+    snap.docs.forEach((d) => { const x = d.data(); if (x && x.deleted) dead[d.id] = x; else if (x && x.b) remote[d.id] = x; });
     const uploads = [];
     // le personnage d’exemple de cet appareil n’est pas recopié dans un compte qui a déjà des personnages
     if (snap.docs.length) S.chars = S.chars.filter((ch) => !(ch.example && !remote[ch.id]));
     S.chars = S.chars.filter((ch) => {
       const r = remote[ch.id];
-      if (!r) { if (ch.synced && ch.owner === u.uid) { Trash.keep(ch, "sync"); return false; } uploads.push(ch); return true; }
+      // supprimée exprès sur un autre appareil (pierre tombale plus récente que la fiche) : retirée, mais gardée dans « Personnages retirés »
+      if (dead[ch.id] && (dead[ch.id].updated || 0) >= (ch.updated || 0)) { Trash.keep(ch, "sync"); return false; }
+      // absente du compte : jamais arrivée (envoi échoué) ou supprimée avant la 1.17.2 → on la renvoie plutôt que de la perdre
+      if (!r) { uploads.push(ch); return true; }
       if ((r.updated || 0) > (ch.updated || 0)) Object.assign(ch, { b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated });
       else if ((ch.updated || 0) > (r.updated || 0)) uploads.push(ch);
       ch.synced = true; ch.owner = u.uid;
       return true;
     });
     Object.values(remote).forEach((r) => { if (!S.chars.some((c) => c.id === r.id)) S.chars.push({ id: r.id, b: migrate(r.b), p: r.p, adv: r.adv || null, advName: r.advName || null, updated: r.updated, synced: true, owner: u.uid }); });
-    await Promise.all(uploads.map((ch) => userChars().doc(ch.id).set(cloudDoc(ch)).then(() => { ch.synced = true; ch.owner = u.uid; }).catch((e) => console.warn("upload", ch.id, e))));
+    const fails = [];
+    await Promise.all(uploads.map((ch) => cloudSend(ch, u).catch((e) => fails.push(e))));
+    if (fails.length) { localSaveAll(); throw fails[0]; }
     localSaveAll();
     // aventures dont ce compte est le MJ
     try {
@@ -85,6 +98,11 @@ function watchAccount() {
     let changed = false;
     q.docChanges().forEach((chg) => {
       const r = chg.doc.data(), i = S.chars.findIndex((c) => c.id === chg.doc.id);
+      if (r && r.deleted) {
+        if (i >= 0 && (r.updated || 0) >= (S.chars[i].updated || 0)) { Trash.keep(S.chars[i], "sync"); S.chars.splice(i, 1); changed = true; if (S.cur === chg.doc.id && S.view === "sheet") S.view = "home"; }
+        return;
+      }
+      if (!r || !r.b) return;
       if (chg.type === "removed") {
         if (chg.doc.metadata && chg.doc.metadata.fromCache) return;
         if (i >= 0) { Trash.keep(S.chars[i], "sync"); S.chars.splice(i, 1); changed = true; if (S.cur === chg.doc.id && S.view === "sheet") S.view = "home"; }
@@ -187,6 +205,14 @@ async function accAct(a, d) {
       if (!email) { S.acc = { mode: "in", err: "Saisissez d’abord votre adresse e-mail." }; return true; }
       try { await FB.auth.sendPasswordResetEmail(email); S.acc = { mode: "in", info: "E-mail envoyé à " + email + ". Suivez le lien pour choisir un nouveau mot de passe.", email }; }
       catch (e) { S.acc = { mode: "in", err: authMsg(e), email }; }
+      return true;
+    }
+    case "accPushAll": {
+      const u = Account.user(); if (!u) return true;
+      let ok = 0, ko = 0;
+      for (const ch of S.chars.filter((c) => !c.example)) { try { await cloudSend(ch, u); ok++; } catch (e) { ko++; } }
+      localSaveAll();
+      toast(ko ? `${ok} fiche(s) envoyée(s), ${ko} en échec : voir le détail ci-dessous.` : `${ok} fiche(s) envoyée(s) au compte.`);
       return true;
     }
     case "accRetry": S.modal = null; await syncAccount(); toast(Account.status === "ok" ? "Synchronisé" : "Échec : " + (Account.errCode || "inconnu")); return true;
