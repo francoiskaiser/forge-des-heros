@@ -2,6 +2,12 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.18.0 — 18 décembre 2026
+- **Effets des objets magiques** : l'app lit la description des objets et applique leurs bonus quand ils sont actifs (harmonisés s'il le faut, et en main pour une arme ou un bâton) : attaque des sorts, DD des sorts, CA et sauvegardes d'un bâton tenu, résistances.
+- **La source est toujours affichée** : « Attaque de sort +5 — dont +2 Bâton des forêts », note de CA, et un panneau « Objets magiques » (onglets Actions et Sorts, mode Combat) qui liste chaque objet, ses bonus, et s'il est actif ou ce qu'il lui manque (« à harmoniser », « à prendre en main »).
+- **Charges et sorts d'objets** : jauge de charges (dépenser / rendre), sorts lançables grâce à l'objet avec leur coût (ex. Bâton des forêts : Peau d'écorce 2, Mur d'épines 6…) et bouton Lancer qui dépense les charges ; recharge à l'aube appliquée au repos long (ex. 1d6).
+- Les bâtons magiques se manient comme un bâton de combat (bonus au toucher et aux dégâts compris). Bouton ✦ d'harmonisation directement sur la ligne des armes magiques.
+
 ## 1.17.4 — 18 décembre 2026
 - **Connexion toujours possible** : si le mode invité ne démarre pas (trop de tentatives, réseau), le formulaire de connexion au compte reste affiché au lieu du message « connexion pas disponible ». Une connexion réussie remet l'app en ligne sans la recharger.
 - Si le serveur est injoignable, Compte et réglages affiche la vraie raison et un bouton « Réessayer la connexion ».

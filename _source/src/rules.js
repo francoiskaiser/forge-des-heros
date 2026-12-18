@@ -455,6 +455,21 @@ function compute(b, p) {
   granted.forEach((g) => pushSpell(g.id, g.src, g.ab, true, g.free));
   spellList.sort((x, y) => x.l - y.l || x.n.localeCompare(y.n, "fr"));
 
+  // Objets magiques : bonus d’incantation, de sauvegarde, de CA (bâton tenu), sorts à charges — avec leur source
+  const itemFxL = typeof itemFxAll === "function" ? itemFxAll(inv) : [];
+  const on = itemFxL.filter((f) => f.active);
+  const sum = (k) => on.reduce((t, f) => t + f[k], 0), why = (k) => on.filter((f) => f[k]).map((f) => ({ n: f.n, v: f[k] }));
+  const fxAtk = sum("spellAtk"), fxDc = sum("spellDc"), fxSv = sum("saves"), fxAc = sum("ac");
+  if (fxSv) saves.forEach((sv) => (sv.v += fxSv));
+  if (fxAc) { ac += fxAc; on.filter((f) => f.ac).forEach((f) => (acNote += " + " + f.n)); }
+  if (casting) { casting.atk += fxAtk; casting.dc += fxDc; casting.atkWhy = why("spellAtk"); casting.dcWhy = why("spellDc"); }
+  spellList.forEach((x) => { if (x.atk != null) x.atk += fxAtk; x.atkB += fxAtk; x.dc += fxDc; });
+  const bestAb = cc ? cc.sab : ["int", "sag", "cha"].sort((x, y) => m[y] - m[x])[0];
+  const itemSpellsL = itemFxL.flatMap((f) => f.spells.filter((x) => SPELLS[x.id]).map((x) => {
+    const sp = SPELLS[x.id];
+    return { ...sp, id: x.id, uid: f.uid, src: f.n, cost: x.cost, upTo: x.upTo, ab: bestAb, dc: x.dc || 8 + pb + m[bestAb] + fxDc, atk: sp.atk ? pb + m[bestAb] + fxAtk : null, atkB: pb + m[bestAb] + fxAtk };
+  }));
+
   const init = m.dex + (feats.includes("vigilant") ? pb : 0);
   const perc = skills.find((s) => s.k === "perc").v;
 
@@ -467,7 +482,7 @@ function compute(b, p) {
     hpMax: hpMax(b, ab), hd: c ? c.hd : 8, attacks, casting, spells: spellList,
     resources: resources(b, ab), features: features(b), langs,
     sneak: b.cls === "roublard" ? Math.ceil(L / 2) + "d6" : null, rageDmg: b.cls === "barbare" ? rageDmg(L) : 0,
-    apa: attacksPerAction(b), crit, aura, maDie,
+    apa: attacksPerAction(b), crit, aura, maDie, itemFx: itemFxL, itemSpells: itemSpellsL, fxSaves: why("saves"),
     profs: {
       armor: aprof.map((a) => ({ legere: "Légères", inter: "Intermédiaires", lourde: "Lourdes", bouclier: "Boucliers" })[a]).join(", ") || "Aucune",
       weapons: c ? c.weapons.map((w) => ({ simple: "Armes simples", guerre: "Armes de guerre", guerreLegere: "Armes de guerre légères", guerreFinesse: "Armes de guerre (finesse ou légères)" })[w]).join(", ") + ((b.cls === "clerc" && b.opts.order === "protecteur") || (b.cls === "druide" && b.opts.order === "gardien") ? ", armes de guerre" : "") : "",
@@ -526,7 +541,7 @@ function gearOf(i) {
   let base;
   if (i.ref && /^[wa]:/.test(i.ref)) base = i.ref;
   else if (i.base !== undefined) base = i.base || null;
-  else base = h ? baseFromHeader(h) : !i.ref ? baseGuess(n) : null;
+  else base = h ? baseFromHeader(h) || (/^(bâton|staff)$/i.test(h.trim()) && /bâton de combat|quarterstaff/i.test(d) ? "w:baton" : null) : !i.ref ? baseGuess(n) : null;
   const w = base && base.startsWith("w:") ? WEAPONS[base.slice(2)] || null : null;
   const a = base && base.startsWith("a:") ? ARMORS[base.slice(2)] || null : null;
   const magic = !!(i.ref && /^(mi|hb):/.test(i.ref));

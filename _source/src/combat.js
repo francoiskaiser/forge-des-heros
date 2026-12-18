@@ -107,6 +107,7 @@ function viewCombat() {
         <p class="lvl-sep">Actions de base</p>
         <div class="std-acts">${STD_ACTIONS.map(([n, d, k]) => `<details class="std"><summary>${n}</summary><p>${d}</p>${k && skill(k) != null ? `<button class="rb hit" data-a="r20" data-l="${n} — ${SKILLS[k].n}" data-m="${skill(k)}">${SKILLS[k].n} ${sg(skill(k))}</button>` : ""}</details>`).join("")}</div>
       </section>
+      ${typeof magicPanel === "function" ? magicPanel(ch, s, "cb-magic") : ""}
       <section class="panel cb-sec ${t.b ? "spent" : ""}"><div class="cb-head"><span class="cb-badge b">${ICON.spark}</span><h3 class="ph">Action bonus</h3></div>
         ${spB.map((x) => combatSpellRow(x, b)).join("")}${fB.map(featCard).join("")}
         ${!spB.length && !fB.length ? `<p class="mute small">Aucune action bonus pour l’instant.</p>` : ""}

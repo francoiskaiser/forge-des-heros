@@ -88,5 +88,19 @@
 "Si le problème continue : vérifiez la connexion internet, puis fermez complètement l’app et rouvrez-la.": "If it keeps happening: check your internet connection, then fully close and reopen the app.",
 "Toujours impossible": "Still not possible",
 "erreur inconnue": "unknown error",
-"les outils de connexion ne se sont pas chargés (internet coupé au démarrage": "the sign-in tools didn't load (no internet at startup"
+"les outils de connexion ne se sont pas chargés (internet coupé au démarrage": "the sign-in tools didn't load (no internet at startup",
+"Dépenser une charge": "Spend a charge",
+"Pas assez de charges": "Not enough charges",
+"Rendre une charge": "Restore a charge",
+"Sorts grâce à l’objet": "Spells from the item",
+"attaque des sorts": "spell attack",
+"charges à l’aube (appliqué au repos long).": "charges at dawn (applied on a Long Rest).",
+"grâce à": "from",
+"lancé grâce à": "cast from",
+"à harmoniser": "needs attunement",
+"à prendre en main (équiper": "must be held (equip",
+"jusqu’à": "up to",
+"résistance": "resistance",
+"Charges": "Charges",
+"Regagne": "Regains"
 }

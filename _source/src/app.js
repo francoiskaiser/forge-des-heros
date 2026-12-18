@@ -511,7 +511,7 @@ function viewSheet() {
   const hpPct = Math.max(0, Math.min(100, (p.hp / s.hpMax) * 100));
   const down = p.hp <= 0;
   // [clé, libellé, libellé court (barre du bas sur téléphone), icône]
-  const tabs = [["actions", "Actions", "Actions", "sword"], ["carac", "Compétences", "Compét.", "skills"], ...(s.spells.length ? [["sorts", "Sorts", "Sorts", "spark"]] : []), ["inv", "Inventaire", "Sac", "bag"], ["traits", "Aptitudes", "Aptitudes", "scroll"], ...(typeof FB !== "undefined" && FB.ok ? [["adv", "Aventure", "Aventure", "flag"]] : []), ["notes", "Notes", "Notes", "notes"]];
+  const tabs = [["actions", "Actions", "Actions", "sword"], ["carac", "Compétences", "Compét.", "skills"], ...(s.spells.length || (s.itemSpells && s.itemSpells.length) ? [["sorts", "Sorts", "Sorts", "spark"]] : []), ["inv", "Inventaire", "Sac", "bag"], ["traits", "Aptitudes", "Aptitudes", "scroll"], ...(typeof FB !== "undefined" && FB.ok ? [["adv", "Aventure", "Aventure", "flag"]] : []), ["notes", "Notes", "Notes", "notes"]];
   const tabBody = { actions: tabActions, carac: tabSkills, sorts: tabSpells, inv: tabInventory, traits: tabTraits, notes: tabNotes, adv: typeof tabAdventure === "function" ? tabAdventure : tabActions }[S.tab] || tabActions;
   const wm = ch.p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[ch.p.wild.k] : null;
   if (ch.p.wild && typeof srdLoad === "function") srdLoad();
@@ -630,7 +630,7 @@ function actionParts(ch, s) {
 function tabActions(ch, s) {
   const b = ch.b;
   const { atk, cantHtml, extras } = actionParts(ch, s);
-  return `<div class="cols">${typeof wildPanel === "function" ? wildPanel(ch, s, "span-all") : ""}
+  return `<div class="cols">${typeof wildPanel === "function" ? wildPanel(ch, s, "span-all") : ""}${typeof magicPanel === "function" ? magicPanel(ch, s, "") : ""}
     <section class="panel"><h3 class="ph">Attaques</h3><p class="mute small">Attaques par action : ${s.apa}${s.crit < 20 ? " · critique sur " + s.crit + "-20" : ""}${b.cls === "moine" ? " · arts martiaux " + s.maDie.slice(1) : ""}</p>
       ${atk}${cantHtml}${extras.length ? `<div class="extras">${extras.join("")}</div>` : ""}</section>
     <section class="panel"><h3 class="ph">Ressources</h3>${s.resources.length ? s.resources.map((r) => resRow(ch, r)).join("") : '<p class="mute small">Aucune ressource limitée.</p>'}
@@ -700,13 +700,15 @@ function tabSpells(ch, s) {
     </div>`;
   }).join("")).join("");
   return `<section class="panel">
-    ${cast ? `<div class="cast-head"><div><span class="lbl">Caractéristique</span><b>${ABIL[cast.ab].n}</b></div><div><span class="lbl">DD des sorts</span><b>${cast.dc}</b></div><div><span class="lbl">Attaque de sort</span><b>${sg(cast.atk)}</b></div></div><div class="slots">${slots}</div>` : ""}
+    ${cast ? `<div class="cast-head"><div><span class="lbl">Caractéristique</span><b>${ABIL[cast.ab].n}</b></div><div><span class="lbl">DD des sorts</span><b>${cast.dc}</b>${typeof fxWhy === "function" ? fxWhy(cast.dcWhy) : ""}</div><div><span class="lbl">Attaque de sort</span><b>${sg(cast.atk)}</b>${typeof fxWhy === "function" ? fxWhy(cast.atkWhy) : ""}</div></div><div class="slots">${slots}</div>` : ""}
     ${p.conc ? `<div class="conc-bar">Concentration : <b>${SPELLS[p.conc] ? esc(SPELLS[p.conc].n) : ""}</b><button class="btn small ghost" data-a="endConc">Terminer</button></div>` : ""}
+    ${typeof magicPanel === "function" ? magicPanel(ch, s, "") : ""}
     ${groups}
   </section>`;
 }
 
 /* ---------- Inventaire et équipement ---------- */
+const ch0 = () => (typeof curChar === "function" && curChar()) || { p: {} };
 function invSub(i, g, mi) {
   const nm = itemName(i), w = g.w, a = g.a, bits = [];
   const baseN = (x) => (gNorm(x.n) !== gNorm(nm) ? x.n + " · " : "");
@@ -716,6 +718,8 @@ function invSub(i, g, mi) {
   if (g.acb) bits.push(`+${g.acb} CA`);
   if (mi && mi.at) bits.push(i.att ? "harmonisé" : "harmonisation");
   if (g.note) bits.push(esc(g.note.length > 60 ? g.note.slice(0, 58) + "…" : g.note));
+  const fx = typeof itemFx === "function" ? itemFx(i) : null;
+  if (fx) { const c = fxChips(fx); if (fx.charges) c.push(`${chargesLeft(ch0(), fx)}/${fx.charges} charges`); if (c.length) bits.push(`<span class="fx-inv ${fx.active ? "on" : ""}">${esc(c.join(" · "))}${fx.active ? "" : " (" + esc(fx.why) + ")"}</span>`); }
   return bits.join(" · ");
 }
 function invRow(i) {
@@ -730,6 +734,7 @@ function invRow(i) {
   return `<div class="item ${mi || g.magic ? "magic" : ""} ${g.w ? "is-w" : g.a ? "is-a" : ""}">
     ${left}
     <button class="it-name it-open" data-a="itemEdit" data-u="${i.uid}"><b>${esc(itemName(i))}${mi && mi.hb ? hbTag({ hb: 1 }) : ""}</b>${sub ? `<span class="mute small">${sub}</span>` : ""}</button>
+    ${g.base && mi && mi.at ? `<button class="mini att-mini ${i.att ? "on" : ""}" data-a="attune" data-u="${i.uid}" aria-pressed="${!!i.att}" title="${i.att ? "Harmonisé" : "S’harmoniser"}">✦</button>` : ""}
     <div class="qty"><button class="mini" data-a="qty" data-u="${i.uid}" data-d="-1" aria-label="Moins">−</button><b>${i.q}</b><button class="mini" data-a="qty" data-u="${i.uid}" data-d="1" aria-label="Plus">+</button></div>
   </div>`;
 }
@@ -876,10 +881,11 @@ function viewModal() {
     if (sp.ri) opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="ritual">En rituel (+10 minutes, sans emplacement)</button>`);
     inner = `<h3>${T_CAST} ${esc(sp.n)}</h3>${spellDetail(sp)}<div class="cast-opts">${opts.join("") || '<p class="mute">Aucun emplacement disponible pour ce sort.</p>'}</div>`;
   } else if (m.k === "spInfo") {
-    const sp = compute(ch.b, ch.p).spells.find((x) => x.id === m.v);
-    inner = sp ? `<h3>${esc(sp.n)}</h3><p class="mute small">${sp.l ? "Sort de niveau " + sp.l : "Tour de magie"}${sp.e ? " · " + (SC[sp.e] || sp.e) : ""} · ${esc(sp.src || "")}</p>${spellDetail(sp)}
+    const cs = compute(ch.b, ch.p);
+    const sp = m.u ? cs.itemSpells.find((x) => x.id === m.v && x.uid === m.u) : cs.spells.find((x) => x.id === m.v);
+    inner = sp ? `<h3>${esc(sp.n)}</h3><p class="mute small">${sp.l ? "Sort de niveau " + sp.l : "Tour de magie"}${sp.e ? " · " + (SC[sp.e] || sp.e) : ""} · ${sp.uid ? "grâce à " : ""}${esc(sp.src || "")}${sp.uid ? " · " + sp.cost + " charge" + (sp.cost > 1 ? "s" : "") : ""}</p>${spellDetail(sp)}
       ${sp.atk || sp.sv ? `<p class="mute small">${sp.atk ? "Attaque " + sg(sp.atk) : ""}${sp.atk && sp.sv ? " · " : ""}${sp.sv ? "DD " + sp.dc + " (" + ABIL[sp.sv].n + ")" : ""}</p>` : ""}
-      ${sp.l > 0 ? `<div class="row-btns"><button class="btn primary" data-a="castOpen" data-v="${sp.id}">${T_CAST} ce sort</button></div>` : ""}` : `<p class="mute">Sort introuvable.</p>`;
+      ${sp.uid ? `<div class="row-btns"><button class="btn primary" data-a="itemCast" data-u="${sp.uid}" data-v="${sp.id}" data-c="${sp.cost}">${T_CAST} (${sp.cost} charge${sp.cost > 1 ? "s" : ""})</button></div>` : sp.l > 0 ? `<div class="row-btns"><button class="btn primary" data-a="castOpen" data-v="${sp.id}">${T_CAST} ce sort</button></div>` : ""}` : `<p class="mute">Sort introuvable.</p>`;
   } else if (m.k === "wsForms") {
     inner = wildModal(ch, m);
   } else if (m.k === "item") {
@@ -1080,7 +1086,7 @@ async function act(a, d, el) {
     case "pickCant": if (el.getAttribute("aria-disabled") === "true") return; toggleIn(b.cant, d.v, cantripCount(b)); break;
     case "pickPrep": if (el.getAttribute("aria-disabled") === "true") return; toggleIn(b.prep, d.v, prepCount(b)); break;
     case "spellLvl": S.spellLvl = d.v; break;
-    case "spInfo": S.modal = { k: "spInfo", v: d.v }; break;
+    case "spInfo": S.modal = { k: "spInfo", v: d.v, u: d.u || null }; break;
     case "toggleSpell": S.openSpell = S.openSpell === d.v ? null : d.v; break;
     case "gearCls": b.gear.cls = d.v; break;
     case "gearBg": b.gear.bg = d.v; break;
@@ -1150,7 +1156,7 @@ async function act(a, d, el) {
       saveSoon(ch); break;
     }
     case "rest": S.modal = { k: "rest", v: d.v }; break;
-    case "restDo": restDo(ch, d.v); S.modal = null; toast(d.v === "long" ? "Repos long terminé. Ressources restaurées." : "Repos court terminé."); saveSoon(ch); break;
+    case "restDo": { const mg = d.v === "long" && typeof magicRest === "function" ? magicRest(ch) : []; restDo(ch, d.v); S.modal = null; toast(d.v === "long" ? "Repos long terminé. Ressources restaurées." + (mg.length ? " " + mg.join(" · ") + "." : "") : "Repos court terminé."); saveSoon(ch); break; }
     case "castOpen": S.modal = { k: "cast", v: d.v }; break;
     case "castDo": {
       const sp = SPELLS[d.v];

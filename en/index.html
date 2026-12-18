@@ -1073,6 +1073,28 @@ small.sq { display: block; font-size: .62em; font-weight: 600; color: var(--mute
 .acc-char { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
 .acc-char b { min-width: 0; overflow-wrap: anywhere; }
 
+/* ---------- 1.18 Objets magiques : effets ---------- */
+.magic-panel .ph svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; color: var(--arc); }
+.mg-item { padding: 10px 0; border-top: 1px solid var(--line); }
+.mg-item:first-of-type { border-top: 0; }
+.mg-item.off { opacity: .6; }
+.mg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.mg-head .lnk { background: none; border: 0; padding: 0; color: var(--arc); font: inherit; cursor: pointer; text-align: left; }
+.mg-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.mg-chips .chipline { margin: 0; }
+.pill.ok { color: #9fcf86; border-color: rgba(127, 176, 105, .6); }
+.ich { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+.ich .pips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ich .pips i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--arc); display: inline-block; }
+.ich .pips i.on { background: var(--arc); }
+.isp .cb-name .small { white-space: normal; }
+.fx-why { display: block; font-size: .7rem; color: var(--arc); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.fx-inv { color: var(--mute); }
+.fx-inv.on { color: var(--arc); }
+.att-mini { color: var(--mute); }
+.att-mini.on { color: var(--arc); border-color: var(--arc); background: rgba(168, 154, 232, .15); }
+.item:has(.att-mini) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+
 </style>
 </head>
 <body>
@@ -2767,6 +2789,21 @@ function compute(b, p) {
   granted.forEach((g) => pushSpell(g.id, g.src, g.ab, true, g.free));
   spellList.sort((x, y) => x.l - y.l || x.n.localeCompare(y.n, "fr"));
 
+  // Objets magiques : bonus d’incantation, de sauvegarde, de CA (bâton tenu), sorts à charges — avec leur source
+  const itemFxL = typeof itemFxAll === "function" ? itemFxAll(inv) : [];
+  const on = itemFxL.filter((f) => f.active);
+  const sum = (k) => on.reduce((t, f) => t + f[k], 0), why = (k) => on.filter((f) => f[k]).map((f) => ({ n: f.n, v: f[k] }));
+  const fxAtk = sum("spellAtk"), fxDc = sum("spellDc"), fxSv = sum("saves"), fxAc = sum("ac");
+  if (fxSv) saves.forEach((sv) => (sv.v += fxSv));
+  if (fxAc) { ac += fxAc; on.filter((f) => f.ac).forEach((f) => (acNote += " + " + f.n)); }
+  if (casting) { casting.atk += fxAtk; casting.dc += fxDc; casting.atkWhy = why("spellAtk"); casting.dcWhy = why("spellDc"); }
+  spellList.forEach((x) => { if (x.atk != null) x.atk += fxAtk; x.atkB += fxAtk; x.dc += fxDc; });
+  const bestAb = cc ? cc.sab : ["int", "sag", "cha"].sort((x, y) => m[y] - m[x])[0];
+  const itemSpellsL = itemFxL.flatMap((f) => f.spells.filter((x) => SPELLS[x.id]).map((x) => {
+    const sp = SPELLS[x.id];
+    return { ...sp, id: x.id, uid: f.uid, src: f.n, cost: x.cost, upTo: x.upTo, ab: bestAb, dc: x.dc || 8 + pb + m[bestAb] + fxDc, atk: sp.atk ? pb + m[bestAb] + fxAtk : null, atkB: pb + m[bestAb] + fxAtk };
+  }));
+
   const init = m.dex + (feats.includes("vigilant") ? pb : 0);
   const perc = skills.find((s) => s.k === "perc").v;
 
@@ -2779,7 +2816,7 @@ function compute(b, p) {
     hpMax: hpMax(b, ab), hd: c ? c.hd : 8, attacks, casting, spells: spellList,
     resources: resources(b, ab), features: features(b), langs,
     sneak: b.cls === "roublard" ? Math.ceil(L / 2) + "d6" : null, rageDmg: b.cls === "barbare" ? rageDmg(L) : 0,
-    apa: attacksPerAction(b), crit, aura, maDie,
+    apa: attacksPerAction(b), crit, aura, maDie, itemFx: itemFxL, itemSpells: itemSpellsL, fxSaves: why("saves"),
     profs: {
       armor: aprof.map((a) => ({ legere: "Light", inter: "Medium", lourde: "Heavy", bouclier: "Shields" })[a]).join(", ") || "None",
       weapons: c ? c.weapons.map((w) => ({ simple: "Simple weapons", guerre: "Martial weapons", guerreLegere: "Martial weapons with the Light property", guerreFinesse: "Martial weapons (Finesse or Light)" })[w]).join(", ") + ((b.cls === "clerc" && b.opts.order === "protecteur") || (b.cls === "druide" && b.opts.order === "gardien") ? ", martial weapons" : "") : "",
@@ -2838,7 +2875,7 @@ function gearOf(i) {
   let base;
   if (i.ref && /^[wa]:/.test(i.ref)) base = i.ref;
   else if (i.base !== undefined) base = i.base || null;
-  else base = h ? baseFromHeader(h) : !i.ref ? baseGuess(n) : null;
+  else base = h ? baseFromHeader(h) || (/^(bâton|staff)$/i.test(h.trim()) && /bâton de combat|quarterstaff/i.test(d) ? "w:baton" : null) : !i.ref ? baseGuess(n) : null;
   const w = base && base.startsWith("w:") ? WEAPONS[base.slice(2)] || null : null;
   const a = base && base.startsWith("a:") ? ARMORS[base.slice(2)] || null : null;
   const magic = !!(i.ref && /^(mi|hb):/.test(i.ref));
@@ -3479,7 +3516,7 @@ function viewSheet() {
   const hpPct = Math.max(0, Math.min(100, (p.hp / s.hpMax) * 100));
   const down = p.hp <= 0;
   // [clé, libellé, libellé court (barre du bas sur téléphone), icône]
-  const tabs = [["actions", "Actions", "Actions", "sword"], ["carac", "Skills", "Skills.", "skills"], ...(s.spells.length ? [["sorts", "Spells", "Spells", "spark"]] : []), ["inv", "Inventory", "Pack", "bag"], ["traits", "Features", "Features", "scroll"], ...(typeof FB !== "undefined" && FB.ok ? [["adv", "Adventure", "Adventure", "flag"]] : []), ["notes", "Notes", "Notes", "notes"]];
+  const tabs = [["actions", "Actions", "Actions", "sword"], ["carac", "Skills", "Skills.", "skills"], ...(s.spells.length || (s.itemSpells && s.itemSpells.length) ? [["sorts", "Spells", "Spells", "spark"]] : []), ["inv", "Inventory", "Pack", "bag"], ["traits", "Features", "Features", "scroll"], ...(typeof FB !== "undefined" && FB.ok ? [["adv", "Adventure", "Adventure", "flag"]] : []), ["notes", "Notes", "Notes", "notes"]];
   const tabBody = { actions: tabActions, carac: tabSkills, sorts: tabSpells, inv: tabInventory, traits: tabTraits, notes: tabNotes, adv: typeof tabAdventure === "function" ? tabAdventure : tabActions }[S.tab] || tabActions;
   const wm = ch.p.wild && typeof MONSTERS !== "undefined" ? MONSTERS[ch.p.wild.k] : null;
   if (ch.p.wild && typeof srdLoad === "function") srdLoad();
@@ -3598,7 +3635,7 @@ function actionParts(ch, s) {
 function tabActions(ch, s) {
   const b = ch.b;
   const { atk, cantHtml, extras } = actionParts(ch, s);
-  return `<div class="cols">${typeof wildPanel === "function" ? wildPanel(ch, s, "span-all") : ""}
+  return `<div class="cols">${typeof wildPanel === "function" ? wildPanel(ch, s, "span-all") : ""}${typeof magicPanel === "function" ? magicPanel(ch, s, "") : ""}
     <section class="panel"><h3 class="ph">Attacks</h3><p class="mute small">Attacks per action: ${s.apa}${s.crit < 20 ? " · critical on " + s.crit + "-20" : ""}${b.cls === "moine" ? " · Martial Arts " + s.maDie.slice(1) : ""}</p>
       ${atk}${cantHtml}${extras.length ? `<div class="extras">${extras.join("")}</div>` : ""}</section>
     <section class="panel"><h3 class="ph">Resources</h3>${s.resources.length ? s.resources.map((r) => resRow(ch, r)).join("") : "<p class=\"mute small\">No limited resources.</p>"}
@@ -3668,13 +3705,15 @@ function tabSpells(ch, s) {
     </div>`;
   }).join("")).join("");
   return `<section class="panel">
-    ${cast ? `<div class="cast-head"><div><span class="lbl">Ability</span><b>${ABIL[cast.ab].n}</b></div><div><span class="lbl">Spell save DC</span><b>${cast.dc}</b></div><div><span class="lbl">Spell attack</span><b>${sg(cast.atk)}</b></div></div><div class="slots">${slots}</div>` : ""}
+    ${cast ? `<div class="cast-head"><div><span class="lbl">Ability</span><b>${ABIL[cast.ab].n}</b></div><div><span class="lbl">Spell save DC</span><b>${cast.dc}</b>${typeof fxWhy === "function" ? fxWhy(cast.dcWhy) : ""}</div><div><span class="lbl">Spell attack</span><b>${sg(cast.atk)}</b>${typeof fxWhy === "function" ? fxWhy(cast.atkWhy) : ""}</div></div><div class="slots">${slots}</div>` : ""}
     ${p.conc ? `<div class="conc-bar">Concentration: <b>${SPELLS[p.conc] ? esc(SPELLS[p.conc].n) : ""}</b><button class="btn small ghost" data-a="endConc">End</button></div>` : ""}
+    ${typeof magicPanel === "function" ? magicPanel(ch, s, "") : ""}
     ${groups}
   </section>`;
 }
 
 /* ---------- Inventaire et équipement ---------- */
+const ch0 = () => (typeof curChar === "function" && curChar()) || { p: {} };
 function invSub(i, g, mi) {
   const nm = itemName(i), w = g.w, a = g.a, bits = [];
   const baseN = (x) => (gNorm(x.n) !== gNorm(nm) ? x.n + " · " : "");
@@ -3684,6 +3723,8 @@ function invSub(i, g, mi) {
   if (g.acb) bits.push(`+${g.acb} AC`);
   if (mi && mi.at) bits.push(i.att ? "attuned" : "attunement");
   if (g.note) bits.push(esc(g.note.length > 60 ? g.note.slice(0, 58) + "…" : g.note));
+  const fx = typeof itemFx === "function" ? itemFx(i) : null;
+  if (fx) { const c = fxChips(fx); if (fx.charges) c.push(`${chargesLeft(ch0(), fx)}/${fx.charges} charges`); if (c.length) bits.push(`<span class="fx-inv ${fx.active ? "on" : ""}">${esc(c.join(" · "))}${fx.active ? "" : " (" + esc(fx.why) + ")"}</span>`); }
   return bits.join(" · ");
 }
 function invRow(i) {
@@ -3698,6 +3739,7 @@ function invRow(i) {
   return `<div class="item ${mi || g.magic ? "magic" : ""} ${g.w ? "is-w" : g.a ? "is-a" : ""}">
     ${left}
     <button class="it-name it-open" data-a="itemEdit" data-u="${i.uid}"><b>${esc(itemName(i))}${mi && mi.hb ? hbTag({ hb: 1 }) : ""}</b>${sub ? `<span class="mute small">${sub}</span>` : ""}</button>
+    ${g.base && mi && mi.at ? `<button class="mini att-mini ${i.att ? "on" : ""}" data-a="attune" data-u="${i.uid}" aria-pressed="${!!i.att}" title="${i.att ? "Attuned" : "Attune"}">✦</button>` : ""}
     <div class="qty"><button class="mini" data-a="qty" data-u="${i.uid}" data-d="-1" aria-label="Less">−</button><b>${i.q}</b><button class="mini" data-a="qty" data-u="${i.uid}" data-d="1" aria-label="More">+</button></div>
   </div>`;
 }
@@ -3844,10 +3886,11 @@ function viewModal() {
     if (sp.ri) opts.push(`<button class="btn ghost" data-a="castDo" data-v="${m.v}" data-lv="ritual">As a Ritual (+10 minutes, no slot)</button>`);
     inner = `<h3>${T_CAST} ${esc(sp.n)}</h3>${spellDetail(sp)}<div class="cast-opts">${opts.join("") || "<p class=\"mute\">No slot available for this spell.</p>"}</div>`;
   } else if (m.k === "spInfo") {
-    const sp = compute(ch.b, ch.p).spells.find((x) => x.id === m.v);
-    inner = sp ? `<h3>${esc(sp.n)}</h3><p class="mute small">${sp.l ? "Level " + sp.l : "Cantrip"}${sp.e ? " · " + (SC[sp.e] || sp.e) : ""} · ${esc(sp.src || "")}</p>${spellDetail(sp)}
+    const cs = compute(ch.b, ch.p);
+    const sp = m.u ? cs.itemSpells.find((x) => x.id === m.v && x.uid === m.u) : cs.spells.find((x) => x.id === m.v);
+    inner = sp ? `<h3>${esc(sp.n)}</h3><p class="mute small">${sp.l ? "Level " + sp.l : "Cantrip"}${sp.e ? " · " + (SC[sp.e] || sp.e) : ""} · ${sp.uid ? "from " : ""}${esc(sp.src || "")}${sp.uid ? " · " + sp.cost + " charge" + (sp.cost > 1 ? "s" : "") : ""}</p>${spellDetail(sp)}
       ${sp.atk || sp.sv ? `<p class="mute small">${sp.atk ? "Attack " + sg(sp.atk) : ""}${sp.atk && sp.sv ? " · " : ""}${sp.sv ? "DC " + sp.dc + " (" + ABIL[sp.sv].n + ")" : ""}</p>` : ""}
-      ${sp.l > 0 ? `<div class="row-btns"><button class="btn primary" data-a="castOpen" data-v="${sp.id}">${T_CAST} this spell</button></div>` : ""}` : `<p class="mute">Spell not found.</p>`;
+      ${sp.uid ? `<div class="row-btns"><button class="btn primary" data-a="itemCast" data-u="${sp.uid}" data-v="${sp.id}" data-c="${sp.cost}">${T_CAST} (${sp.cost} charge${sp.cost > 1 ? "s" : ""})</button></div>` : sp.l > 0 ? `<div class="row-btns"><button class="btn primary" data-a="castOpen" data-v="${sp.id}">${T_CAST} this spell</button></div>` : ""}` : `<p class="mute">Spell not found.</p>`;
   } else if (m.k === "wsForms") {
     inner = wildModal(ch, m);
   } else if (m.k === "item") {
@@ -4048,7 +4091,7 @@ async function act(a, d, el) {
     case "pickCant": if (el.getAttribute("aria-disabled") === "true") return; toggleIn(b.cant, d.v, cantripCount(b)); break;
     case "pickPrep": if (el.getAttribute("aria-disabled") === "true") return; toggleIn(b.prep, d.v, prepCount(b)); break;
     case "spellLvl": S.spellLvl = d.v; break;
-    case "spInfo": S.modal = { k: "spInfo", v: d.v }; break;
+    case "spInfo": S.modal = { k: "spInfo", v: d.v, u: d.u || null }; break;
     case "toggleSpell": S.openSpell = S.openSpell === d.v ? null : d.v; break;
     case "gearCls": b.gear.cls = d.v; break;
     case "gearBg": b.gear.bg = d.v; break;
@@ -4118,7 +4161,7 @@ async function act(a, d, el) {
       saveSoon(ch); break;
     }
     case "rest": S.modal = { k: "rest", v: d.v }; break;
-    case "restDo": restDo(ch, d.v); S.modal = null; toast(d.v === "long" ? "Long Rest finished. Resources restored." : "Short Rest finished."); saveSoon(ch); break;
+    case "restDo": { const mg = d.v === "long" && typeof magicRest === "function" ? magicRest(ch) : []; restDo(ch, d.v); S.modal = null; toast(d.v === "long" ? "Long Rest finished. Resources restored." + (mg.length ? " " + mg.join(" · ") + "." : "") : "Short Rest finished."); saveSoon(ch); break; }
     case "castOpen": S.modal = { k: "cast", v: d.v }; break;
     case "castDo": {
       const sp = SPELLS[d.v];
@@ -4631,6 +4674,7 @@ async function advAct(a, d, el) {
   if (typeof srdAct === "function" && (await srdAct(a, d, el))) return true;
   if (typeof combatAct === "function" && (await combatAct(a, d, el))) return true;
   if (typeof wildAct === "function" && wildAct(a, d, curChar())) return true;
+  if (typeof magicAct === "function" && magicAct(a, d, curChar())) return true;
   if (typeof hbioAct === "function" && (await hbioAct(a, d, el))) return true;
   if (typeof accAct === "function" && (await accAct(a, d, el))) return true;
   const ch = curChar();
@@ -5035,7 +5079,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.17.4";
+const APP_VERSION = "1.18.0";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -6377,6 +6421,158 @@ function wildAtkRows(ch, m) {
   return (multi ? `<p class="chipline wild-multi">${ICON.paw}${esc(multi)}</p>` : "") + rows;
 }
 
+/* Forge des Héros — effets des objets magiques lus dans leur description :
+   bonus aux attaques de sorts, au DD, aux sauvegardes, à la CA (bâtons), résistances, charges et sorts lancés grâce à l’objet.
+   Chaque effet garde le nom de l’objet qui l’accorde, pour l’afficher partout où il compte. */
+
+function magicOf(i) {
+  if (!i || !i.ref) return null;
+  if (i.ref.startsWith("mi:")) { const x = typeof MAGIC_ITEMS !== "undefined" && MAGIC_ITEMS[i.ref.slice(3)]; return x ? { n: x.n, d: x.d || "", h: x.h || "", at: x.at } : null; }
+  if (i.ref.startsWith("hb:")) { const x = typeof HBITEMS !== "undefined" && HBITEMS[i.ref.slice(3)]; return x ? { n: x.n, d: x.d || "", h: x.kind || "", at: x.at } : null; }
+  return null;
+}
+const rxEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+let SPELL_BY_NAME = null;
+function spellByName() {
+  if (SPELL_BY_NAME) return SPELL_BY_NAME;
+  SPELL_BY_NAME = Object.entries(SPELLS).map(([id, s]) => [gNorm(s.n), id, s.n]).sort((a, b) => b[0].length - a[0].length);
+  return SPELL_BY_NAME;
+}
+/* sorts lancés grâce à l’objet : table « Sorts et coût en charges : Peau d’écorce 2 · … », ou « lancer Boule de feu (sauvegarde DD 15) grâce à elle » */
+function itemSpells(d) {
+  const out = [];
+  const tbl = /(?:coût en charges\s*:|Charge\s*Cost)([^\n]*)/i.exec(d);
+  if (tbl) {
+    let rest = gNorm(tbl[1]);
+    spellByName().forEach(([nn, id]) => {
+      const mt = new RegExp(rxEsc(nn) + "\\s*(\\d+)").exec(rest);
+      if (mt) { out.push({ id, cost: +mt[1] }); rest = rest.replace(mt[0], " "); }
+    });
+  }
+  const one = /(?:lancer|cast)\s+(?:le sort\s+)?([^(.,]+?)\s*(?:\((?:sauvegarde\s+)?(?:DD|save DC)\s*(\d+)\)\s*)?(?:grâce à|from it)/i.exec(d);
+  if (one) {
+    const nn = gNorm(one[1]), hit = spellByName().find(([n]) => n === nn);
+    if (hit && !out.some((x) => x.id === hit[1])) {
+      const max = /(?:jusqu[’']à|no more than)\s+(\d+)\s+charges/i.exec(d);
+      out.push({ id: hit[1], cost: 1, dc: one[2] ? +one[2] : null, upTo: max ? +max[1] : null });
+    }
+  }
+  return out;
+}
+function itemFx(i) {
+  const x = magicOf(i);
+  if (!x || !x.d) return null;
+  const d = x.d, g = gearOf(i);
+  const fx = { uid: i.uid, n: itemName(i), at: !!i.at, att: !!i.att, eq: !!i.eq, base: g.base, spellAtk: 0, spellDc: 0, saves: 0, ac: 0, res: [], charges: 0, regain: "", spells: [] };
+  // phrase par phrase : un bonus « +N » et ce sur quoi il porte
+  d.split(/(?<=[.!?])\s+|\n/).forEach((t) => {
+    const mt = /\+(\d)/.exec(t);
+    if (!mt) return;
+    const v = +mt[1];
+    if (/attaque de sorts|spell attack/i.test(t)) fx.spellAtk = Math.max(fx.spellAtk, v);
+    if (/DD de sauvegarde des sorts|spell save DC/i.test(t) && !/avec votre DD|using your spell save DC/i.test(t)) fx.spellDc = Math.max(fx.spellDc, v);
+    // CA et sauvegardes des objets portés (cape, anneau) : déjà comptés par l’équipement ; ici, ceux d’une arme ou d’un bâton tenu
+    if (g.base) {
+      if (/jets de sauvegarde|saving throws/i.test(t) && !/contre|against/i.test(t)) fx.saves = Math.max(fx.saves, v);
+      if (/classe d[’']armure|Armor Class/i.test(t)) fx.ac = Math.max(fx.ac, v);
+    }
+  });
+  let mt; const rr = /résistance aux dégâts (?:de |d[’'])?([A-Za-zÀ-ÿ]+)|Resistance to ([A-Za-z]+) damage/gi;
+  while ((mt = rr.exec(d))) { const r = (mt[1] || mt[2]).toLowerCase(); if (!fx.res.includes(r)) fx.res.push(r); }
+  const ch = /(\d+)\s+charges/i.exec(d);
+  if (ch) fx.charges = +ch[1];
+  const rg = /(?:regagne|regains)\D*?(\d+d\d+(?:\s*\+\s*\d+)?)/i.exec(d);
+  if (rg) fx.regain = rg[1].replace(/\s/g, "");
+  fx.spells = itemSpells(d).sort((x, y) => x.cost - y.cost || SPELLS[x.id].n.localeCompare(SPELLS[y.id].n, "fr"));
+  // actif : harmonisé s’il le faut ; une arme ou un bâton doit être en main (équipé)
+  fx.active = (!i.at || !!i.att) && (!g.base || !!i.eq);
+  fx.why = i.at && !i.att ? "needs attunement" : g.base && !i.eq ? "must be held (equip)" : "";
+  const any = fx.spellAtk || fx.spellDc || fx.saves || fx.ac || fx.res.length || fx.charges || fx.spells.length;
+  return any ? fx : null;
+}
+function itemFxAll(inv) { return (inv || []).map(itemFx).filter(Boolean); }
+function chargesLeft(p, f) { return Math.max(0, f.charges - ((p.ich || {})[f.uid] || 0)); }
+
+/* résumé court des effets, pour l’inventaire */
+function fxChips(f) {
+  const c = [];
+  if (f.spellAtk) c.push(`+${f.spellAtk} spell attack`);
+  if (f.spellDc) c.push(`+${f.spellDc} Spell save DC`);
+  if (f.ac) c.push(`+${f.ac} AC`);
+  if (f.saves) c.push(`+${f.saves} ${LANG === "en" ? K("saving throws") : K("sauvegardes")}`);
+  f.res.forEach((r) => c.push(`resistance ${r}`));
+  if (f.spells.length) c.push(`${f.spells.length} ${LANG === "en" ? (f.spells.length > 1 ? K("spells") : K("spell")) : f.spells.length > 1 ? K("sorts") : K("sort")}`);
+  return c;
+}
+
+/* panneau « Objets magiques » : bonus avec leur source, charges, sorts à lancer */
+function magicPanel(ch, s, cls) {
+  const list = s.itemFx || [];
+  if (!list.length) return "";
+  const p = ch.p;
+  const card = (f) => {
+    const left = chargesLeft(p, f);
+    const pips = f.charges ? `<div class="ich"><span class="lbl">Charges</span><span class="pips">${Array.from({ length: f.charges }, (_, k) => `<i class="${k < left ? "on" : ""}"></i>`).join("")}</span><b>${left}/${f.charges}</b>
+      <button class="mini" data-a="ichUse" data-u="${f.uid}" data-d="1" aria-label="Spend a charge" ${left ? "" : "disabled"}>−</button><button class="mini" data-a="ichUse" data-u="${f.uid}" data-d="-1" aria-label="Restore a charge" ${left < f.charges ? "" : "disabled"}>+</button></div>
+      ${f.regain ? `<p class="mute small">Regains ${esc(f.regain)} charges at dawn (applied on a Long Rest).</p>` : ""}` : "";
+    const sp = s.itemSpells.filter((x) => x.uid === f.uid).map((x) => `<div class="cb-row spell isp">
+      <button class="cb-name lnk" data-a="spInfo" data-v="${x.id}" data-u="${f.uid}"><b>${esc(x.n)}</b><span class="mute small">${x.l ? "Lvl. " + x.l : "Cantrip"} · ${esc(distTxt(x.p))} · ${x.cost} charge${x.cost > 1 ? "s" : ""}${x.upTo ? " (up to " + x.upTo + ")" : ""}</span></button>
+      <div class="cb-acts">${x.sv || /sauvegarde|saving/i.test(x.d || "") ? `<span class="rb dc">DC ${x.dc}</span>` : ""}${x.atk ? `<button class="rb hit" data-a="r20" data-l="${esc(x.n)} — attaque" data-m="${x.atk}">${sg(x.atk)}</button>` : ""}
+        <button class="rb cast" data-a="itemCast" data-u="${f.uid}" data-v="${x.id}" data-c="${x.cost}" ${f.active && left >= x.cost ? "" : "disabled"}>${T_CAST}</button></div></div>`).join("");
+    const chips = fxChips(f).filter((c) => !/^\d+ (sorts?|spells?)$/.test(c));
+    return `<div class="mg-item ${f.active ? "" : "off"}">
+      <div class="mg-head"><button class="lnk" data-a="itemEdit" data-u="${f.uid}"><b>${esc(f.n)}</b></button>${f.active ? `<span class="pill ok">${LANG === "en" ? K("active") : K("actif")}</span>` : `<span class="pill">${esc(f.why)}</span>`}</div>
+      ${chips.length ? `<div class="mg-chips">${chips.map((c) => `<span class="chipline">${esc(c)}</span>`).join("")}</div>` : ""}
+      ${pips}${sp ? `<p class="lvl-sep">Spells from the item</p>${sp}` : ""}
+    </div>`;
+  };
+  return `<section class="panel magic-panel ${cls || ""}"><h3 class="ph">${ICON.spark}Magic items</h3>${list.map(card).join("")}</section>`;
+}
+
+/* explication d’un total : « dont +2 Bâton des forêts » */
+function fxWhy(list) { return list && list.length ? `<small class="fx-why">${LANG === "en" ? K("incl.") : K("dont")} ${list.map((w) => `+${w.v} ${esc(w.n)}`).join(", ")}</small>` : ""; }
+
+function magicAct(a, d, ch) {
+  if (!ch) return false;
+  const p = ch.p;
+  switch (a) {
+    case "ichUse": {
+      const s = compute(ch.b, p), f = (s.itemFx || []).find((x) => x.uid === d.u);
+      if (!f) return true;
+      p.ich = p.ich || {};
+      p.ich[f.uid] = Math.min(f.charges, Math.max(0, (p.ich[f.uid] || 0) + +d.d));
+      saveSoon(ch); return true;
+    }
+    case "itemCast": {
+      const s = compute(ch.b, p), f = (s.itemFx || []).find((x) => x.uid === d.u), sp = SPELLS[d.v];
+      if (!f || !sp) return true;
+      const cost = +d.c || 1, left = chargesLeft(p, f);
+      if (!f.active) { toast(f.n + " : " + f.why + "."); return true; }
+      if (left < cost) { toast(`Not enough charges (${left}/${cost}).`); return true; }
+      p.ich = p.ich || {};
+      p.ich[f.uid] = (p.ich[f.uid] || 0) + cost;
+      if (sp.co) p.conc = d.v;
+      S.modal = null; saveSoon(ch);
+      toast(`${sp.n} cast from ${f.n} : −${cost} charge${cost > 1 ? "s" : ""} (${left - cost} restante${left - cost > 1 ? "s" : ""}).`);
+      return true;
+    }
+  }
+  return false;
+}
+/* au repos long : chaque objet regagne ses charges (jet indiqué par l’objet) */
+function magicRest(ch) {
+  const s = compute(ch.b, ch.p), msgs = [];
+  (s.itemFx || []).forEach((f) => {
+    const used = (ch.p.ich || {})[f.uid] || 0;
+    if (!f.charges || !used) return;
+    const r = f.regain && typeof rollExpr === "function" ? rollExpr(f.regain) : null;
+    const back = r && typeof r.total === "number" ? r.total : used;
+    ch.p.ich[f.uid] = Math.max(0, used - back);
+    msgs.push(`${f.n} : +${Math.min(back, used)} charge${back > 1 ? "s" : ""}`);
+  });
+  return msgs;
+}
+
 /* Forge des Héros — mode combat.
    Joueur : tout ce que le personnage peut faire pendant son tour, classé par action, action bonus et réaction.
    MJ : suivi plein écran de l’ordre de combat (tour en cours, PV, états, actions des monstres). */
@@ -6486,6 +6682,7 @@ function viewCombat() {
         <p class="lvl-sep">Basic actions</p>
         <div class="std-acts">${STD_ACTIONS.map(([n, d, k]) => `<details class="std"><summary>${n}</summary><p>${d}</p>${k && skill(k) != null ? `<button class="rb hit" data-a="r20" data-l="${n} — ${SKILLS[k].n}" data-m="${skill(k)}">${SKILLS[k].n} ${sg(skill(k))}</button>` : ""}</details>`).join("")}</div>
       </section>
+      ${typeof magicPanel === "function" ? magicPanel(ch, s, "cb-magic") : ""}
       <section class="panel cb-sec ${t.b ? "spent" : ""}"><div class="cb-head"><span class="cb-badge b">${ICON.spark}</span><h3 class="ph">Bonus Action</h3></div>
         ${spB.map((x) => combatSpellRow(x, b)).join("")}${fB.map(featCard).join("")}
         ${!spB.length && !fB.length ? `<p class="mute small">No bonus actions yet.</p>` : ""}
