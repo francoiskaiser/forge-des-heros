@@ -2,6 +2,9 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.17.3 — 18 décembre 2026
+- Connexion : en cas de mot de passe refusé, l'app rappelle d'utiliser « Continuer avec Google » si le compte a été créé ainsi, ou « Mot de passe oublié ».
+
 ## 1.17.2 — 18 décembre 2026
 - **Fiches absentes d'un appareil** : une fiche qui n'était jamais arrivée dans le compte (envoi échoué) est maintenant renvoyée à la synchronisation au lieu d'être retirée. Les suppressions laissent une trace dans le compte, pour que les autres appareils sachent qu'elles sont voulues.
 - Compte et réglages : état de chaque fiche (« Dans le compte », « Pas encore envoyé », « Envoi échoué » avec la raison), bouton « Envoyer toutes mes fiches au compte », et identifiant du compte pour vérifier que tous vos appareils utilisent le même.
