@@ -2,6 +2,9 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.18.1 — 18 décembre 2026
+- Forme sauvage : les **PV temporaires sont modifiables pour chaque forme connue** (règle de table). La valeur choisie est appliquée à la transformation et affichée sur la fiche de la bête ; le bouton ↺ revient à la règle normale (niveau du druide, ou 3 × niveau pour le Cercle de la Lune).
+
 ## 1.18.0 — 18 décembre 2026
 - **Effets des objets magiques** : l'app lit la description des objets et applique leurs bonus quand ils sont actifs (harmonisés s'il le faut, et en main pour une arme ou un bâton) : attaque des sorts, DD des sorts, CA et sauvegardes d'un bâton tenu, résistances.
 - **La source est toujours affichée** : « Attaque de sort +5 — dont +2 Bâton des forêts », note de CA, et un panneau « Objets magiques » (onglets Actions et Sorts, mode Combat) qui liste chaque objet, ses bonus, et s'il est actif ou ce qu'il lui manque (« à harmoniser », « à prendre en main »).

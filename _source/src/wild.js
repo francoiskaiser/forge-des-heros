@@ -38,6 +38,8 @@ function wildAbil(s, m, a) {
   const i = ABK.indexOf(a), v = mod(m.ab[i]), sv = s.saves.find((x) => x.k === a);
   return { v, score: m.ab[i], pr: sv.pr, sv: Math.max(sv.v, v + (sv.pr ? s.pb : 0)) };
 }
+/* PV temporaires d’une forme : règle maison par forme (p.formHp), sinon la règle normale */
+function formHp(p, r, k) { const v = p.formHp && p.formHp[k]; return v != null && v !== "" && !isNaN(+v) ? +v : r.thp; }
 function wildAC(ch, s, m) { return wildRules(ch.b, ch.p).moon ? Math.max(m.ac, 13 + s.m.sag) : m.ac; }
 
 /* bloc de la bête : caractéristiques physiques de la bête, mentales du druide */
@@ -53,14 +55,14 @@ function wildCard(ch, s, m, k) {
   return `<div class="wild-card">
     <div class="wild-head"><span class="wild-ic">${ICON.paw}</span><div><span class="eyebrow">Forme sauvage · FP ${esc(m.cr)}</span><h3>${esc(m.n)}</h3></div><button class="btn small ghost" data-a="wsEnd">Reprendre ma forme</button></div>
     <div class="sb-vit"><div><span class="lbl">CA</span><b>${wildAC(ch, s, m)}</b>${r.moon && wildAC(ch, s, m) > m.ac ? "<small>Lune</small>" : ""}</div>
-      <div><span class="lbl">PV temp.</span><b>${ch.p.temp || 0}</b><small>sur ${r.thp}</small></div>
+      <div><span class="lbl">PV temp.</span><b>${ch.p.temp || 0}</b><small>sur ${formHp(ch.p, r, k)}</small></div>
       <div><span class="lbl">Taille</span><b class="sm">${esc(m.sz)}</b></div></div>
     <p class="sb-speed"><span class="lbl">Vitesse</span> ${esc(distTxt(m.sp))}${m.sen ? ` · <span class="lbl">Sens</span> ${esc(distTxt(m.sen))}` : ""}</p>
     <div class="ro-abil wild-abil">${abil}</div>
     ${m.sk ? `<p class="small"><span class="lbl">Compétences de la bête</span> ${m.sk.map(([sk, v]) => `${SKILLS[sk].n} <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${SKILLS[sk].n}" data-m="${v}">${sg(v)}</button>`).join(", ")}</p>` : ""}
     ${sec("Actions", m.act)}${sec("Actions bonus", m.ba)}${sec("Traits", m.tr)}
     <details class="wild-rules"><summary>Règles sous forme sauvage</summary><ul class="small">
-      <li>Vous gardez vos points de vie et vos dés de vie, votre Intelligence, Sagesse et Charisme, vos aptitudes de classe, vos langues et vos dons. Les PV temporaires (${r.thp}) s’absorbent en premier.</li>
+      <li>Vous gardez vos points de vie et vos dés de vie, votre Intelligence, Sagesse et Charisme, vos aptitudes de classe, vos langues et vos dons. Les PV temporaires (${formHp(ch.p, r, k)}) s’absorbent en premier.</li>
       <li>Force, Dextérité et Constitution sont celles de la bête. Pour un jet de sauvegarde ou de compétence, prenez le meilleur bonus entre le vôtre et celui de la bête.</li>
       <li>${r.spells ? "Vous pouvez lancer des sorts (sauf composante matérielle coûteuse)." : "Vous ne pouvez pas lancer de sorts, mais la concentration en cours continue."}</li>
       <li>La forme dure ${r.hours} heure${r.hours > 1 ? "s" : ""}. Vous la quittez par une action bonus, à 0 PV, si vous êtes neutralisé ou en reprenant une Forme sauvage.</li>
@@ -78,7 +80,8 @@ function wildPanel(ch, s, cls) {
   const cur = p.wild && ready && MONSTERS[p.wild.k];
   if (cur) return `<section class="panel wild-panel on ${cls || ""}">${wildCard(ch, s, cur, p.wild.k)}</section>`;
   const forms = (p.forms || []).filter((k) => !ready || MONSTERS[k]);
-  const row = (k) => { const m = MONSTERS[k], ok = wildOk(m, r); return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">FP ${esc(m.cr)} · CA ${wildAC(ch, s, m)} · ${esc(distTxt(m.sp))}${ok ? "" : " · hors de portée"}</span></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Se transformer</button></div>`; };
+  const row = (k) => { const m = MONSTERS[k], ok = wildOk(m, r), hp = formHp(p, r, k), custom = p.formHp && p.formHp[k] != null; return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">FP ${esc(m.cr)} · CA ${wildAC(ch, s, m)} · ${esc(distTxt(m.sp))}${ok ? "" : " · hors de portée"}</span>
+      <label class="ws-hp ${custom ? "custom" : ""}"><span>PV temporaires</span><input type="number" inputmode="numeric" min="0" max="999" data-ws-hp="${k}" value="${hp}" aria-label="PV temporaires sous forme de ${esc(m.n)}">${custom ? `<button class="mini" data-a="wsHpReset" data-k="${k}" title="Revenir à la règle normale (${r.thp})">↺</button>` : ""}</label></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Se transformer</button></div>`; };
   return `<section class="panel wild-panel ${cls || ""}">
     <div class="adv-head"><h3 class="ph">${ICON.paw}Forme sauvage</h3><span class="pill">${left}/${res ? res.max : 0}</span></div>
     <p class="mute small">Action bonus · ${r.house ? `<b class="ws-house-tag">Règle maison</b> créature` : "bête"} de FP ${crTxt(r.cr)} maximum${r.fly ? "" : ", sans vitesse de vol"} · ${r.hours} h · ${r.thp} PV temporaires${r.moon ? " · Cercle de la Lune" : ""}</p>
@@ -125,11 +128,13 @@ function wildAct(a, d, ch) {
       if (!res || res.max - (p.res.ws || 0) <= 0) { toast("Plus d’utilisation de Forme sauvage : un repos court en rend une."); return true; }
       p.res.ws = (p.res.ws || 0) + 1;
       p.wild = { k: d.k };
-      p.temp = Math.max(p.temp || 0, r.thp);
+      const hp = formHp(p, r, d.k);
+      p.temp = Math.max(p.temp || 0, hp);
       S.modal = null; saveSoon(ch);
-      toast(`Vous prenez la forme : ${MONSTERS[d.k].n}. +${r.thp} PV temporaires.`);
+      toast(`Vous prenez la forme : ${MONSTERS[d.k].n}. +${hp} PV temporaires.`);
       return true;
     }
+    case "wsHpReset": if (p.formHp) delete p.formHp[d.k]; saveSoon(ch); toast(`PV temporaires : règle normale (${r.thp}).`); return true;
     case "wsEnd": p.wild = null; saveSoon(ch); toast("Vous reprenez votre forme normale."); return true;
   }
   return false;
@@ -180,3 +185,16 @@ function wildAtkRows(ch, m) {
   </div>`).join("");
   return (multi ? `<p class="chipline wild-multi">${ICON.paw}${esc(multi)}</p>` : "") + rows;
 }
+
+/* PV temporaires propres à une forme (règle de table) */
+document.addEventListener("change", (e) => {
+  const k = e.target.dataset && e.target.dataset.wsHp;
+  if (!k) return;
+  const ch = typeof curChar === "function" && curChar();
+  if (!ch) return;
+  const v = Math.max(0, Math.min(999, parseInt(e.target.value, 10) || 0));
+  ch.p.formHp = ch.p.formHp || {};
+  ch.p.formHp[k] = v;
+  saveSoon(ch); render();
+  toast(`${MONSTERS[k] ? MONSTERS[k].n : "Forme"} : ${v} PV temporaires à la transformation.`);
+});

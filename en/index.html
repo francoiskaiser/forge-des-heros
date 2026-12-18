@@ -1094,6 +1094,11 @@ small.sq { display: block; font-size: .62em; font-weight: 600; color: var(--mute
 .att-mini { color: var(--mute); }
 .att-mini.on { color: var(--arc); border-color: var(--arc); background: rgba(168, 154, 232, .15); }
 .item:has(.att-mini) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+/* 1.18.1 PV temporaires par forme */
+.ws-hp { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .82rem; color: var(--mute); }
+.ws-hp input { width: 64px; padding: 4px 6px; min-height: 32px; text-align: center; font-weight: 700; }
+.ws-hp.custom input { border-color: var(--ember); color: var(--ember2); }
+.ws-hp span { white-space: nowrap; }
 
 </style>
 </head>
@@ -3869,7 +3874,7 @@ function viewModal() {
     const s = compute(ch.b, ch.p);
     inner = `<h3>Hit Points</h3><p class="mute">${ch.p.hp} / ${s.hpMax}${ch.p.temp ? ` · ${ch.p.temp} temporary` : ""}</p>
       <label class="field big"><span>Amount</span><input id="hpAmt" type="number" inputmode="numeric" placeholder="0" autofocus></label>
-      <div class="row-btns"><button class="btn dmgb" data-a="hpApply" data-v="dmg">Damage</button><button class="btn healb" data-a="hpApply" data-v="heal">Cure Wounds</button><button class="btn ghost" data-a="hpApply" data-v="temp">Temporary HP</button></div>`;
+      <div class="row-btns"><button class="btn dmgb" data-a="hpApply" data-v="dmg">Damage</button><button class="btn healb" data-a="hpApply" data-v="heal">Cure Wounds</button><button class="btn ghost" data-a="hpApply" data-v="temp">Temp HP</button></div>`;
   } else if (m.k === "rest") {
     const s = compute(ch.b, ch.p);
     inner = m.v === "long" ? `<h3>Long Rest</h3><p>You regain all your HP, Hit Dice, spell slots, and resources. Temporary HP are lost.</p><div class="row-btns"><button class="btn primary" data-a="restDo" data-v="long">Rest</button><button class="btn ghost" data-a="closeModal">Cancel</button></div>`
@@ -5079,7 +5084,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.18.0";
+const APP_VERSION = "1.18.1";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -6278,6 +6283,8 @@ function wildAbil(s, m, a) {
   const i = ABK.indexOf(a), v = mod(m.ab[i]), sv = s.saves.find((x) => x.k === a);
   return { v, score: m.ab[i], pr: sv.pr, sv: Math.max(sv.v, v + (sv.pr ? s.pb : 0)) };
 }
+/* PV temporaires d’une forme : règle maison par forme (p.formHp), sinon la règle normale */
+function formHp(p, r, k) { const v = p.formHp && p.formHp[k]; return v != null && v !== "" && !isNaN(+v) ? +v : r.thp; }
 function wildAC(ch, s, m) { return wildRules(ch.b, ch.p).moon ? Math.max(m.ac, 13 + s.m.sag) : m.ac; }
 
 /* bloc de la bête : caractéristiques physiques de la bête, mentales du druide */
@@ -6293,14 +6300,14 @@ function wildCard(ch, s, m, k) {
   return `<div class="wild-card">
     <div class="wild-head"><span class="wild-ic">${ICON.paw}</span><div><span class="eyebrow">Wild Shape · CR ${esc(m.cr)}</span><h3>${esc(m.n)}</h3></div><button class="btn small ghost" data-a="wsEnd">Return to my form</button></div>
     <div class="sb-vit"><div><span class="lbl">AC</span><b>${wildAC(ch, s, m)}</b>${r.moon && wildAC(ch, s, m) > m.ac ? "<small>Moon</small>" : ""}</div>
-      <div><span class="lbl">Temp HP</span><b>${ch.p.temp || 0}</b><small>of ${r.thp}</small></div>
+      <div><span class="lbl">Temp HP</span><b>${ch.p.temp || 0}</b><small>of ${formHp(ch.p, r, k)}</small></div>
       <div><span class="lbl">Size</span><b class="sm">${esc(m.sz)}</b></div></div>
     <p class="sb-speed"><span class="lbl">Speed</span> ${esc(distTxt(m.sp))}${m.sen ? ` · <span class="lbl">Senses</span> ${esc(distTxt(m.sen))}` : ""}</p>
     <div class="ro-abil wild-abil">${abil}</div>
     ${m.sk ? `<p class="small"><span class="lbl">Beast skills</span> ${m.sk.map(([sk, v]) => `${SKILLS[sk].n} <button class="sb-roll" data-a="r20" data-l="${esc(m.n)} — ${SKILLS[sk].n}" data-m="${v}">${sg(v)}</button>`).join(", ")}</p>` : ""}
     ${sec("Actions", m.act)}${sec("Bonus Actions", m.ba)}${sec("Traits", m.tr)}
     <details class="wild-rules"><summary>Rules while in Wild Shape</summary><ul class="small">
-      <li>You keep your Hit Points and Hit Dice, your Intelligence, Wisdom and Charisma, your class features, languages and feats. The Temporary HP (${r.thp}) are lost first.</li>
+      <li>You keep your Hit Points and Hit Dice, your Intelligence, Wisdom and Charisma, your class features, languages and feats. The Temporary HP (${formHp(ch.p, r, k)}) are lost first.</li>
       <li>Strength, Dexterity and Constitution are the Beast's. For a saving throw or skill check, use the higher bonus between yours and the Beast's.</li>
       <li>${r.spells ? "You can cast spells (except with a costly Material component)." : "You can't cast spells, but ongoing Concentration continues."}</li>
       <li>The form lasts ${r.hours} heure${r.hours > 1 ? "s" : ""}. You leave it as a Bonus Action, at 0 HP, if you're Incapacitated, or by using Wild Shape again.</li>
@@ -6318,10 +6325,11 @@ function wildPanel(ch, s, cls) {
   const cur = p.wild && ready && MONSTERS[p.wild.k];
   if (cur) return `<section class="panel wild-panel on ${cls || ""}">${wildCard(ch, s, cur, p.wild.k)}</section>`;
   const forms = (p.forms || []).filter((k) => !ready || MONSTERS[k]);
-  const row = (k) => { const m = MONSTERS[k], ok = wildOk(m, r); return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">CR ${esc(m.cr)} · AC ${wildAC(ch, s, m)} · ${esc(distTxt(m.sp))}${ok ? "" : " · out of reach"}</span></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Transform</button></div>`; };
+  const row = (k) => { const m = MONSTERS[k], ok = wildOk(m, r), hp = formHp(p, r, k), custom = p.formHp && p.formHp[k] != null; return `<div class="wild-form ${ok ? "" : "off"}"><div><b>${esc(m.n)}</b><span class="mute small">CR ${esc(m.cr)} · AC ${wildAC(ch, s, m)} · ${esc(distTxt(m.sp))}${ok ? "" : " · out of reach"}</span>
+      <label class="ws-hp ${custom ? "custom" : ""}"><span>Temp HP</span><input type="number" inputmode="numeric" min="0" max="999" data-ws-hp="${k}" value="${hp}" aria-label="Temp HP in the form of ${esc(m.n)}">${custom ? `<button class="mini" data-a="wsHpReset" data-k="${k}" title="Back to the normal rule (${r.thp})">↺</button>` : ""}</label></div><button class="btn small primary" data-a="wsGo" data-k="${k}" ${left > 0 && ok ? "" : "disabled"}>Transform</button></div>`; };
   return `<section class="panel wild-panel ${cls || ""}">
     <div class="adv-head"><h3 class="ph">${ICON.paw}Wild Shape</h3><span class="pill">${left}/${res ? res.max : 0}</span></div>
-    <p class="mute small">Bonus Action · ${r.house ? `<b class="ws-house-tag">House rule</b> creature` : "Beast"} of CR ${crTxt(r.cr)} maximum${r.fly ? "" : ", no Fly Speed"} · ${r.hours} h · ${r.thp} Temporary HP${r.moon ? " · Circle of the Moon" : ""}</p>
+    <p class="mute small">Bonus Action · ${r.house ? `<b class="ws-house-tag">House rule</b> creature` : "Beast"} of CR ${crTxt(r.cr)} maximum${r.fly ? "" : ", no Fly Speed"} · ${r.hours} h · ${r.thp} Temp HP${r.moon ? " · Circle of the Moon" : ""}</p>
     ${!ready ? srdWait("of Beasts") : forms.length ? forms.map(row).join("") : `<p class="mute small">First choose the Beasts you know (${r.known} maximum).</p>`}
     <div class="row-btns"><button class="btn small ghost" data-a="wsForms">My known forms (${forms.length}/${r.known})</button></div>
   </section>`;
@@ -6365,11 +6373,13 @@ function wildAct(a, d, ch) {
       if (!res || res.max - (p.res.ws || 0) <= 0) { toast("No Wild Shape uses left: a Short Rest restores one."); return true; }
       p.res.ws = (p.res.ws || 0) + 1;
       p.wild = { k: d.k };
-      p.temp = Math.max(p.temp || 0, r.thp);
+      const hp = formHp(p, r, d.k);
+      p.temp = Math.max(p.temp || 0, hp);
       S.modal = null; saveSoon(ch);
-      toast(`You take the form: ${MONSTERS[d.k].n}. +${r.thp} Temporary HP.`);
+      toast(`You take the form: ${MONSTERS[d.k].n}. +${hp} Temporary HP.`);
       return true;
     }
+    case "wsHpReset": if (p.formHp) delete p.formHp[d.k]; saveSoon(ch); toast(`Temp HP: normal rule (${r.thp}).`); return true;
     case "wsEnd": p.wild = null; saveSoon(ch); toast("You return to your normal form."); return true;
   }
   return false;
@@ -6420,6 +6430,19 @@ function wildAtkRows(ch, m) {
   </div>`).join("");
   return (multi ? `<p class="chipline wild-multi">${ICON.paw}${esc(multi)}</p>` : "") + rows;
 }
+
+/* PV temporaires propres à une forme (règle de table) */
+document.addEventListener("change", (e) => {
+  const k = e.target.dataset && e.target.dataset.wsHp;
+  if (!k) return;
+  const ch = typeof curChar === "function" && curChar();
+  if (!ch) return;
+  const v = Math.max(0, Math.min(999, parseInt(e.target.value, 10) || 0));
+  ch.p.formHp = ch.p.formHp || {};
+  ch.p.formHp[k] = v;
+  saveSoon(ch); render();
+  toast(`${MONSTERS[k] ? MONSTERS[k].n : "Form"} : ${v} Temp HP when transforming.`);
+});
 
 /* Forge des Héros — effets des objets magiques lus dans leur description :
    bonus aux attaques de sorts, au DD, aux sauvegardes, à la CA (bâtons), résistances, charges et sorts lancés grâce à l’objet.

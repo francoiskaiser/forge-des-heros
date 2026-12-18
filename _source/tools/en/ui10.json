@@ -102,5 +102,11 @@
 "jusqu’à": "up to",
 "résistance": "resistance",
 "Charges": "Charges",
-"Regagne": "Regains"
+"Regagne": "Regains",
+"Forme": "Form",
+"PV temporaires : règle normale": "Temp HP: normal rule",
+"PV temporaires sous forme de": "Temp HP in the form of",
+"PV temporaires à la transformation.": "Temp HP when transforming.",
+"Revenir à la règle normale": "Back to the normal rule",
+"PV temporaires": "Temp HP"
 }
