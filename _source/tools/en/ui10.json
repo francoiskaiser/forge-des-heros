@@ -79,5 +79,14 @@
 "fiche(s) envoyée(s": "sheet(s) sent",
 "fiche(s) envoyée(s) au compte.": "sheet(s) sent to the account.",
 "il doit être le même sur tous vos appareils.": "it must be the same on all your devices.",
-"E-mail ou mot de passe incorrect. Si vous avez créé votre compte avec « Continuer avec Google », utilisez ce bouton ; sinon, touchez « Mot de passe oublié ».": "Wrong email or password. If you created your account with “Continue with Google”, use that button; otherwise tap “Forgot password”."
+"E-mail ou mot de passe incorrect. Si vous avez créé votre compte avec « Continuer avec Google », utilisez ce bouton ; sinon, touchez « Mot de passe oublié ».": "Wrong email or password. If you created your account with “Continue with Google”, use that button; otherwise tap “Forgot password”.",
+"Connexion rétablie": "Connection restored",
+"La connexion au serveur a échoué": "Connecting to the server failed",
+"La connexion n’est pas configurée dans cette version de l’app.": "Sign-in isn't set up in this version of the app.",
+"Le mode invité n’a pas pu démarrer": "Guest mode couldn't start",
+"Réessayer la connexion": "Retry connecting",
+"Si le problème continue : vérifiez la connexion internet, puis fermez complètement l’app et rouvrez-la.": "If it keeps happening: check your internet connection, then fully close and reopen the app.",
+"Toujours impossible": "Still not possible",
+"erreur inconnue": "unknown error",
+"les outils de connexion ne se sont pas chargés (internet coupé au démarrage": "the sign-in tools didn't load (no internet at startup"
 }

@@ -2,6 +2,10 @@
 
 Chaque version correspond à un commit Git dont le message commence par son numéro. Pour revenir en arrière, voir la section en bas.
 
+## 1.17.4 — 18 décembre 2026
+- **Connexion toujours possible** : si le mode invité ne démarre pas (trop de tentatives, réseau), le formulaire de connexion au compte reste affiché au lieu du message « connexion pas disponible ». Une connexion réussie remet l'app en ligne sans la recharger.
+- Si le serveur est injoignable, Compte et réglages affiche la vraie raison et un bouton « Réessayer la connexion ».
+
 ## 1.17.3 — 18 décembre 2026
 - Connexion : en cas de mot de passe refusé, l'app rappelle d'utiliser « Continuer avec Google » si le compte a été créé ainsi, ou « Mot de passe oublié ».
 

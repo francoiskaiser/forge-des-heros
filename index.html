@@ -4294,7 +4294,16 @@ async function boot() {
     await Store.markSeeded();
   }
   render();
-  if (typeof FB !== "undefined") FB.init().then(() => { if (FB.ok) { S.chars.filter((c) => c.adv).forEach((c) => pushMember(c)); render(); if (typeof HB !== "undefined") HB.refresh().then(() => liveRender()); if (typeof accountStart === "function") accountStart(); } else if (FB.err) render(); });
+  if (typeof FB !== "undefined") { FB.onReady = fbReady; FB.init().then(() => { if (FB.ok) fbReady(); else render(); }); }
+}
+/* Firebase prêt (au démarrage, ou plus tard après une connexion réussie) */
+let fbReadyDone = false;
+function fbReady() {
+  if (fbReadyDone) { render(); return; }
+  fbReadyDone = true;
+  S.chars.filter((c) => c.adv).forEach((c) => pushMember(c)); render();
+  if (typeof HB !== "undefined") HB.refresh().then(() => liveRender());
+  if (typeof accountStart === "function") accountStart();
 }
 function exampleCharacter() {
   const b = newBuild();
@@ -4333,19 +4342,28 @@ document.addEventListener("change", (e) => {
 /* Forge des Héros — aventures partagées (Firebase) et écran du maître du jeu */
 
 const FB = {
-  ok: false, db: null, auth: null, err: null,
+  ok: false, db: null, auth: null, err: null, authOnly: false, onReady: null, watching: false,
   get uid() { return this.auth && this.auth.currentUser ? this.auth.currentUser.uid : null; },
   async init() {
-    if (typeof firebase === "undefined" || typeof FIREBASE_CONFIG === "undefined" || !FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) return;
+    if (typeof firebase === "undefined") { this.err = "sdk"; return; }
+    if (typeof FIREBASE_CONFIG === "undefined" || !FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) return;
     try {
-      firebase.initializeApp(FIREBASE_CONFIG);
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       this.auth = firebase.auth();
       this.db = firebase.firestore();
+      // dès qu’une connexion réussit (même après un échec au démarrage), l’app passe en ligne
+      if (!this.watching) {
+        this.watching = true;
+        this.auth.onAuthStateChanged((u) => { if (u && !this.ok) { this.ok = true; this.authOnly = false; this.err = null; if (this.onReady) this.onReady(); } });
+      }
       // reprend la session existante (compte ou anonyme), sinon crée une session anonyme
       const user = await new Promise((res) => { const off = this.auth.onAuthStateChanged((u) => { off(); res(u); }); });
-      if (!user) await this.auth.signInAnonymously();
-      this.ok = true;
-    } catch (e) { this.err = e && e.message; }
+      if (!user) {
+        // si la session anonyme est refusée (trop de tentatives, réseau), on garde quand même la connexion par compte
+        try { await this.auth.signInAnonymously(); } catch (e) { this.err = (e && (e.code || e.message)) || "erreur"; this.authOnly = true; return; }
+      }
+      this.ok = true; this.err = null; this.authOnly = false;
+    } catch (e) { this.err = (e && (e.code || e.message)) || "erreur"; }
   },
   adv(code) { return this.db.collection("adventures").doc(code); },
   members(code) { return this.adv(code).collection("members"); },
@@ -5017,7 +5035,7 @@ function accountStart() { if (Account.user()) syncAccount(); }
 
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.17.3";
+const APP_VERSION = "1.17.4";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -5066,7 +5084,8 @@ function accountForm() {
 }
 
 function accountSection() {
-  if (!FB.ok) return `<section class="panel set-sec"><h3 class="ph">Compte</h3><p class="mute">La connexion n’est pas disponible dans cette version de l’app. Ouvrez l’app installée pour synchroniser vos personnages.</p></section>`;
+  if (!FB.ok && FB.authOnly) return `<section class="panel set-sec"><h3 class="ph">Se connecter</h3><p class="sync-err">Le mode invité n’a pas pu démarrer (${esc(fbErrTxt(FB.err))}). Vous pouvez quand même vous connecter à votre compte.</p>${accountForm()}</section>`;
+  if (!FB.ok) return `<section class="panel set-sec"><h3 class="ph">Compte</h3><p class="mute">${FB.err ? `La connexion au serveur a échoué : ${esc(fbErrTxt(FB.err))}.` : "La connexion n’est pas configurée dans cette version de l’app."}</p>${FB.err ? `<div class="row-btns"><button class="btn small primary" data-a="fbRetry">Réessayer la connexion</button></div><p class="mute small">Si le problème continue : vérifiez la connexion internet, puis fermez complètement l’app et rouvrez-la.</p>` : ""}</section>`;
   const u = Account.user();
   if (!u) return `<section class="panel set-sec"><h3 class="ph">${S.acc && S.acc.mode === "new" ? "Créer un compte" : "Se connecter"}</h3>${accountForm()}</section>`;
   const label = u.displayName || u.email || "Mon compte";
@@ -5094,6 +5113,11 @@ function trashPanel() {
   return `<section class="panel set-sec trash-sec"><h3 class="ph">Personnages retirés</h3><p class="mute small">Fiches supprimées ou retirées de cet appareil par la synchronisation. Vous pouvez les remettre dans votre liste.</p>
     ${list.map((x) => `<div class="trash-row"><div><b>${esc(x.ch.b.name || "Sans nom")}</b><span class="mute small">${CLASSES[x.ch.b.cls] ? CLASSES[x.ch.b.cls].n + " " + x.ch.b.level : ""} · ${x.why === "del" ? "supprimé" : "retiré par la synchronisation"} · ${when(x.at)}</span></div><button class="btn small primary" data-a="trashRestore" data-v="${esc(x.ch.id)}">Restaurer</button></div>`).join("")}
   </section>`;
+}
+function fbErrTxt(code) {
+  if (code === "sdk") return "les outils de connexion ne se sont pas chargés (internet coupé au démarrage ?)";
+  if (typeof AUTH_ERR !== "undefined" && AUTH_ERR[code]) return AUTH_ERR[code].replace(/\.$/, "");
+  return code || "erreur inconnue";
 }
 function viewSettings() {
   const t = Theme.get();
@@ -5160,6 +5184,12 @@ async function settingsAct(a, d) {
       const ch = x.ch; delete ch.synced; delete ch.owner; ch.example = false;
       if (!S.chars.some((c) => c.id === ch.id)) { migrate(ch.b); S.chars.push(ch); await Store.put(ch); }
       Trash.drop(ch.id); toast((ch.b.name || "Personnage") + " restauré"); return true;
+    }
+    case "fbRetry": {
+      if (typeof firebase === "undefined") { location.reload(); return false; }
+      await FB.init();
+      if (FB.ok) { fbReady(); toast("Connexion rétablie"); } else toast("Toujours impossible : " + fbErrTxt(FB.err));
+      return true;
     }
     case "setDist": Dist.set(d.v); toast("Distances : " + (d.v === "m" ? "en mètres" : d.v === "sq" ? "en cases" : "en mètres et en cases")); return true;
     case "setTheme": Theme.set(d.v); return true;

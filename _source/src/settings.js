@@ -1,6 +1,6 @@
 /* Forge des Héros — page Compte et réglages : thème, langue, support, version */
 
-const APP_VERSION = "1.17.3";
+const APP_VERSION = "1.17.4";
 
 /* ---------- Thème ---------- */
 const Theme = {
@@ -49,7 +49,8 @@ function accountForm() {
 }
 
 function accountSection() {
-  if (!FB.ok) return `<section class="panel set-sec"><h3 class="ph">Compte</h3><p class="mute">La connexion n’est pas disponible dans cette version de l’app. Ouvrez l’app installée pour synchroniser vos personnages.</p></section>`;
+  if (!FB.ok && FB.authOnly) return `<section class="panel set-sec"><h3 class="ph">Se connecter</h3><p class="sync-err">Le mode invité n’a pas pu démarrer (${esc(fbErrTxt(FB.err))}). Vous pouvez quand même vous connecter à votre compte.</p>${accountForm()}</section>`;
+  if (!FB.ok) return `<section class="panel set-sec"><h3 class="ph">Compte</h3><p class="mute">${FB.err ? `La connexion au serveur a échoué : ${esc(fbErrTxt(FB.err))}.` : "La connexion n’est pas configurée dans cette version de l’app."}</p>${FB.err ? `<div class="row-btns"><button class="btn small primary" data-a="fbRetry">Réessayer la connexion</button></div><p class="mute small">Si le problème continue : vérifiez la connexion internet, puis fermez complètement l’app et rouvrez-la.</p>` : ""}</section>`;
   const u = Account.user();
   if (!u) return `<section class="panel set-sec"><h3 class="ph">${S.acc && S.acc.mode === "new" ? "Créer un compte" : "Se connecter"}</h3>${accountForm()}</section>`;
   const label = u.displayName || u.email || "Mon compte";
@@ -77,6 +78,11 @@ function trashPanel() {
   return `<section class="panel set-sec trash-sec"><h3 class="ph">Personnages retirés</h3><p class="mute small">Fiches supprimées ou retirées de cet appareil par la synchronisation. Vous pouvez les remettre dans votre liste.</p>
     ${list.map((x) => `<div class="trash-row"><div><b>${esc(x.ch.b.name || "Sans nom")}</b><span class="mute small">${CLASSES[x.ch.b.cls] ? CLASSES[x.ch.b.cls].n + " " + x.ch.b.level : ""} · ${x.why === "del" ? "supprimé" : "retiré par la synchronisation"} · ${when(x.at)}</span></div><button class="btn small primary" data-a="trashRestore" data-v="${esc(x.ch.id)}">Restaurer</button></div>`).join("")}
   </section>`;
+}
+function fbErrTxt(code) {
+  if (code === "sdk") return "les outils de connexion ne se sont pas chargés (internet coupé au démarrage ?)";
+  if (typeof AUTH_ERR !== "undefined" && AUTH_ERR[code]) return AUTH_ERR[code].replace(/\.$/, "");
+  return code || "erreur inconnue";
 }
 function viewSettings() {
   const t = Theme.get();
@@ -143,6 +149,12 @@ async function settingsAct(a, d) {
       const ch = x.ch; delete ch.synced; delete ch.owner; ch.example = false;
       if (!S.chars.some((c) => c.id === ch.id)) { migrate(ch.b); S.chars.push(ch); await Store.put(ch); }
       Trash.drop(ch.id); toast((ch.b.name || "Personnage") + " restauré"); return true;
+    }
+    case "fbRetry": {
+      if (typeof firebase === "undefined") { location.reload(); return false; }
+      await FB.init();
+      if (FB.ok) { fbReady(); toast("Connexion rétablie"); } else toast("Toujours impossible : " + fbErrTxt(FB.err));
+      return true;
     }
     case "setDist": Dist.set(d.v); toast("Distances : " + (d.v === "m" ? "en mètres" : d.v === "sq" ? "en cases" : "en mètres et en cases")); return true;
     case "setTheme": Theme.set(d.v); return true;

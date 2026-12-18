@@ -1326,7 +1326,16 @@ async function boot() {
     await Store.markSeeded();
   }
   render();
-  if (typeof FB !== "undefined") FB.init().then(() => { if (FB.ok) { S.chars.filter((c) => c.adv).forEach((c) => pushMember(c)); render(); if (typeof HB !== "undefined") HB.refresh().then(() => liveRender()); if (typeof accountStart === "function") accountStart(); } else if (FB.err) render(); });
+  if (typeof FB !== "undefined") { FB.onReady = fbReady; FB.init().then(() => { if (FB.ok) fbReady(); else render(); }); }
+}
+/* Firebase prêt (au démarrage, ou plus tard après une connexion réussie) */
+let fbReadyDone = false;
+function fbReady() {
+  if (fbReadyDone) { render(); return; }
+  fbReadyDone = true;
+  S.chars.filter((c) => c.adv).forEach((c) => pushMember(c)); render();
+  if (typeof HB !== "undefined") HB.refresh().then(() => liveRender());
+  if (typeof accountStart === "function") accountStart();
 }
 function exampleCharacter() {
   const b = newBuild();

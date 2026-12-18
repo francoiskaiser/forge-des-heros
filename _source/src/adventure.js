@@ -1,19 +1,28 @@
 /* Forge des Héros — aventures partagées (Firebase) et écran du maître du jeu */
 
 const FB = {
-  ok: false, db: null, auth: null, err: null,
+  ok: false, db: null, auth: null, err: null, authOnly: false, onReady: null, watching: false,
   get uid() { return this.auth && this.auth.currentUser ? this.auth.currentUser.uid : null; },
   async init() {
-    if (typeof firebase === "undefined" || typeof FIREBASE_CONFIG === "undefined" || !FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) return;
+    if (typeof firebase === "undefined") { this.err = "sdk"; return; }
+    if (typeof FIREBASE_CONFIG === "undefined" || !FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) return;
     try {
-      firebase.initializeApp(FIREBASE_CONFIG);
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       this.auth = firebase.auth();
       this.db = firebase.firestore();
+      // dès qu’une connexion réussit (même après un échec au démarrage), l’app passe en ligne
+      if (!this.watching) {
+        this.watching = true;
+        this.auth.onAuthStateChanged((u) => { if (u && !this.ok) { this.ok = true; this.authOnly = false; this.err = null; if (this.onReady) this.onReady(); } });
+      }
       // reprend la session existante (compte ou anonyme), sinon crée une session anonyme
       const user = await new Promise((res) => { const off = this.auth.onAuthStateChanged((u) => { off(); res(u); }); });
-      if (!user) await this.auth.signInAnonymously();
-      this.ok = true;
-    } catch (e) { this.err = e && e.message; }
+      if (!user) {
+        // si la session anonyme est refusée (trop de tentatives, réseau), on garde quand même la connexion par compte
+        try { await this.auth.signInAnonymously(); } catch (e) { this.err = (e && (e.code || e.message)) || "erreur"; this.authOnly = true; return; }
+      }
+      this.ok = true; this.err = null; this.authOnly = false;
+    } catch (e) { this.err = (e && (e.code || e.message)) || "erreur"; }
   },
   adv(code) { return this.db.collection("adventures").doc(code); },
   members(code) { return this.adv(code).collection("members"); },
